@@ -70,6 +70,29 @@ Einser–Sechser zählen nur die passenden Würfel, alle anderen Kategorien die 
 - **Finales Spiel:** Godot 4 mit GDScript (kostenlos, keine Umsatzbeteiligung, Export für PC/Web/Mobile).
 - **Weg:** itch.io-Browser-Demo → Steam-Seite für Wunschlisten → Demo beim Steam Next Fest → Mobile.
 
+## Roadmap
+**Phase 1 – Prototyp fertig machen (jetzt)**
+- [x] Kernloop, Block, Shop, Bosse, 20 Glücksbringer
+- [x] Tutorial, Roll-Animation, Vollbild-Layout
+- [ ] Punkteanimation (Chips/Mult zählen hoch, Glücksbringer wackeln beim Auslösen)
+- [ ] Balance testen und anpassen
+- [ ] Glücksbringer umsortieren (Reihenfolge ist wichtig)
+- [ ] Mehr Inhalt: ~40 Glücksbringer, Einmal-Items, mehr Bosse
+
+**Phase 2 – Spiel-Identität**
+- [ ] Name + Thema festlegen
+- [ ] Artstyle (Pixel-Art? Handgezeichnet?), Musik, Sounds
+- [ ] Meta-Progression: Freischaltungen, Start-Würfelsets, Schwierigkeitsstufen
+
+**Phase 3 – Godot-Umsetzung**
+- [ ] Godot 4 Projekt aufsetzen, Spiellogik von JS nach GDScript übertragen
+- [ ] Speicherstand, Einstellungen, Controller-Support
+
+**Phase 4 – Veröffentlichung**
+- [ ] Browser-Demo auf itch.io → Feedback sammeln
+- [ ] Steam-Seite (Trailer, Screenshots) → Wunschlisten sammeln
+- [ ] Steam Next Fest mit Demo → Release
+
 ## Offene Fragen
 - Thema final? (Casino-Schulden vs. Alternative)
 - Name des Spiels
