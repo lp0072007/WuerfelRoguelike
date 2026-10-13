@@ -45,19 +45,25 @@ h2{margin:0 0 .5rem;font-size:.875rem;text-transform:uppercase;letter-spacing:.0
 .bar{height:.65rem;background:rgba(255,255,255,.1);border-radius:.4rem;overflow:hidden;flex:1;min-width:7rem}
 .bar>div{height:100%;background:var(--good);transition:width .4s}
 .dicerow{display:flex;gap:calc(var(--die)*.22);justify-content:center;align-items:center;flex-wrap:wrap}
-.tray{position:relative;overflow:hidden;flex:1;min-height:calc(var(--die)*1.9);border-radius:1.1rem;margin-top:.75rem;padding:calc(var(--die)*.35) .6rem calc(var(--die)*.4);
+.tray{position:relative;overflow:hidden;flex:1;min-height:calc(var(--die)*1.6);border-radius:1.1rem;margin-top:.75rem;padding:calc(var(--die)*.25) .6rem;
   background:radial-gradient(ellipse at 50% 40%,#1d6a4e,#0d3626 80%);
   border:.6rem solid #6b4426;box-shadow:inset 0 0 40px rgba(0,0,0,.65),inset 0 0 0 2px rgba(0,0,0,.4),0 5px 0 #3f2714}
 .die{width:var(--die);height:var(--die);border-radius:calc(var(--die)*.19);background:#f7f3ea;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);
   padding:calc(var(--die)*.14);box-shadow:0 calc(var(--die)*.07) 0 #b9b2a3;cursor:pointer;position:relative;transition:transform .15s;color:#222}
 .die .pip{width:calc(var(--die)*.17);height:calc(var(--die)*.17);border-radius:50%;background:currentColor;margin:auto}
 .die .face{grid-area:1/1/-1/-1;display:flex;align-items:center;justify-content:center;font-size:calc(var(--die)*.53);font-weight:800}
-.die.held{transform:translateY(calc(var(--die)*-.17));outline:3px solid var(--accent);outline-offset:2px}
-.die.locked{outline:3px solid var(--mult)}
+.die.locked{outline:3px solid var(--mult);outline-offset:2px}
+.die .badge{position:absolute;top:calc(var(--die)*-.16);right:calc(var(--die)*-.16);font-size:calc(var(--die)*.26)}
+.holdbar{position:relative;display:flex;gap:calc(var(--die)*.22);justify-content:center;flex-shrink:0;margin-top:.6rem;
+  padding:calc(var(--die)*.2) .6rem calc(var(--die)*.16);border-radius:1rem;
+  background:linear-gradient(#7a4e2c,#5a391f);box-shadow:inset 0 3px 10px rgba(0,0,0,.55),0 4px 0 #3f2714}
+.holdlabel{position:absolute;top:.15rem;left:.7rem;font-size:.65rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,230,190,.55)}
+.slot{width:calc(var(--die) + 8px);height:calc(var(--die) + 8px);border-radius:calc(var(--die)*.22);display:flex;align-items:center;justify-content:center;
+  background:rgba(0,0,0,.3);box-shadow:inset 0 3px 8px rgba(0,0,0,.6);border:2px dashed rgba(255,230,190,.18)}
+.slot:has(.die){border-color:transparent}
 .die.gold{background:linear-gradient(135deg,#ffe58f,#d19c12);box-shadow:0 calc(var(--die)*.07) 0 #8a6608}
 .die.glass{background:linear-gradient(135deg,rgba(215,240,255,.9),rgba(120,180,235,.65));box-shadow:0 calc(var(--die)*.07) 0 #5b8fc0}
 .die.fire{background:linear-gradient(135deg,#ffb36b,#e0452b);box-shadow:0 calc(var(--die)*.07) 0 #8c2414;color:#fff}
-.tag{position:absolute;bottom:calc(var(--die)*-.3);left:-1rem;right:-1rem;text-align:center;font-size:.65rem;color:var(--accent);font-weight:700}
 .controls{display:flex;gap:.6rem;justify-content:center;align-items:center;flex-wrap:wrap;margin-top:.9rem}
 .controls .primary{font-size:1.1rem;padding:.6rem 1.6rem}
 .result{font-size:.875rem;flex-shrink:0}
@@ -226,8 +232,8 @@ const TUT_STEPS = [
   { text: '<b>Willkommen!</b> Du schuldest dem Würfel-Casino Geld. Jede Runde musst du ein <b>Punkteziel</b> erreichen, sonst ist der Run vorbei. Ein Run hat 8 Wochen mit je 3 Runden.',
     hl: '.scorebox', next: true },
   { text: 'Drück <b>Würfeln</b> (oder die Leertaste).', hl: '[data-act=roll]', on: 'roll' },
-  { text: 'Klick Würfel an (oder Taste 1–5), um sie zu <b>halten</b>. Dann <b>Nachwürfeln</b>: Die nicht gehaltenen Würfel werden neu geworfen. Das geht 2× pro Wurf.',
-    hl: '.dicerow', on: 'reroll', next: true },
+  { text: 'Klick Würfel an (oder Taste 1–5), um sie zu <b>halten</b>: Sie wandern in den <b>Halteplatz</b>. Nochmal klicken legt sie zurück. Dann <b>Nachwürfeln</b>: Nur die Würfel auf dem Tisch werden neu geworfen. Das geht 2× pro Wurf.',
+    hl: '.holdbar', on: 'reroll', next: true },
   { text: 'Rechts im <b>Block</b> siehst du, wie viele Punkte jede Kategorie mit deinen Würfeln gerade bringt. <span style="color:var(--good)">Grün</span> = gültig. Klick eine an, um den Wurf einzutragen.',
     hl: '.block', on: 'score', when: () => G.phase === 'play' && G.rolled },
   { text: 'So werden Punkte berechnet: <span class="chipsc">Chips</span> × <span class="multc">Mult</span>. Chips = Grundwert der Kategorie + Augensumme. Darunter steht jeder Effekt, der ausgelöst hat.',
@@ -266,7 +272,7 @@ function newGame() {
     charms: [], dice: Array.from({ length: 5 }, () => ({ faces: [1, 2, 3, 4, 5, 6], mat: null, value: null, held: false })),
     boss: pick(BOSSES), upperSum: 0, upperBonus: false, phase: 'play', last: null, shop: null,
     guardDie: -1, guardSet: false, disabledCharm: -1, firstRoll: true, rolling: new Set(),
-    animating: false, rollSeq: 0,
+    animating: false, rollSeq: 0, holdOrder: [],
   };
   startRound();
 }
@@ -629,6 +635,43 @@ function renderBlock() {
     <div class="small" style="margin-top:8px">Jede Kategorie einmal pro Woche. Ungültige Kategorie wählen = streichen.</div>`;
 }
 
+function dieHTML(i) {
+  const d = G.dice[i];
+  return `<div class="die ${i === G.guardDie ? 'locked' : ''} ${d.mat || ''}" data-act="hold" data-v="${i}"
+    title="${i === G.guardDie ? 'Festgeklebt! · ' : ''}Seiten: ${d.faces.map(faceLabel).join(' ')}">
+    ${dieFace(d.value)}${i === G.guardDie ? '<div class="badge">🔒</div>' : ''}</div>`;
+}
+
+// Gehaltene Würfel belegen die Fächer in der Reihenfolge, in der sie gehalten wurden
+function syncHoldOrder() {
+  G.holdOrder = G.holdOrder.filter(i => G.dice[i].held);
+  G.dice.forEach((d, i) => { if (d.held && !G.holdOrder.includes(i)) G.holdOrder.push(i); });
+}
+
+// FLIP-Animation: Würfel, die nach dem Neuzeichnen woanders stehen, gleiten von der alten Position dorthin
+function captureDieRects() {
+  const rects = {};
+  document.querySelectorAll('.playpanel .die').forEach(el => rects[el.dataset.v] = el.getBoundingClientRect());
+  return rects;
+}
+function playDieMoves(before) {
+  let moved = false;
+  document.querySelectorAll('.playpanel .die').forEach(el => {
+    const i = +el.dataset.v, old = before[i];
+    if (!old || (G.animating && G.rolling.has(i))) return;
+    const now = el.getBoundingClientRect();
+    const dx = old.left - now.left, dy = old.top - now.top;
+    if (Math.abs(dx) < 2 && Math.abs(dy) < 2) return;
+    el.animate([
+      { transform: `translate(${dx}px,${dy}px)` },
+      { transform: `translate(${dx * 0.45}px,${dy * 0.45 - 18}px) scale(1.12)`, offset: 0.5 },
+      { transform: 'translate(0,0) scale(1)' },
+    ], { duration: 280, easing: 'ease-out' });
+    moved = true;
+  });
+  if (moved) setTimeout(() => clack(0.18, 1200), 260);
+}
+
 function renderPlay() {
   const pct = Math.min(100, G.score / G.target * 100);
   const canReroll = G.rolled && G.rerollsLeft > 0 && G.dice.some(d => !d.held);
@@ -643,12 +686,11 @@ function renderPlay() {
         <div class="bar"><div style="width:${pct}%"></div></div>
         <div><div class="small">Ziel</div><div class="big">${fmt(G.target)}</div></div>
       </div>
-      <div class="dicerow tray">${G.dice.map((d, i) => `
-        <div class="die ${d.held ? 'held' : ''} ${i === G.guardDie ? 'locked' : ''} ${d.mat || ''}"
-             data-act="hold" data-v="${i}" title="Seiten: ${d.faces.map(faceLabel).join(' ')}">
-          ${dieFace(d.value)}
-          ${i === G.guardDie ? '<div class="tag" style="color:var(--mult)">FESTGEKLEBT</div>' : d.held ? '<div class="tag">GEHALTEN</div>' : ''}
-        </div>`).join('')}
+      <div class="dicerow tray">${G.dice.map((d, i) => i).filter(i => !G.dice[i].held).map(dieHTML).join('')
+        || '<div class="small">Alle Würfel gehalten</div>'}</div>
+      <div class="holdbar">
+        <div class="holdlabel">Halteplatz</div>
+        ${G.dice.map((_, k) => `<div class="slot">${G.holdOrder[k] !== undefined ? dieHTML(G.holdOrder[k]) : ''}</div>`).join('')}
       </div>
       <div class="controls">
         ${G.rolled
@@ -708,6 +750,8 @@ function renderTut() {
 }
 
 function render() {
+  syncHoldOrder();
+  const before = captureDieRects();
   const upper = Math.min(G.upperSum, UPPER_BONUS_AT);
   document.getElementById('root').innerHTML = `
     <div class="app">
@@ -739,6 +783,7 @@ function render() {
     ${renderOverlay()}`;
   const s = tutVisible();
   if (s && s.hl) document.querySelector(s.hl)?.classList.add('tut-hl');
+  playDieMoves(before);
   if (G.animating && anim.seq !== G.rollSeq) { anim.seq = G.rollSeq; animateRoll(); }
 }
 
