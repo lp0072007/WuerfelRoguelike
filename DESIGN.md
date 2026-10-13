@@ -44,7 +44,16 @@ Einser–Sechser zählen nur die passenden Würfel, alle anderen Kategorien die 
    - Später: 6. Würfel, Blei, Würfel mit 8/10/12 Seiten
 3. **Notizzettel** – Kategorie leveln (wie Planetenkarten).
 4. **Gutscheine** – permanent +1 Nachwurf / +1 Wurf pro Runde.
-5. *(geplant)* **Einmal-Items** – Würfel auf beliebige Seite drehen, Kategorie wieder freischalten.
+5. **Glückspakete** (wie Booster-Packs): verschlossen kaufen, öffnen, gratis Karten aussuchen.
+   | Paket | Inhalt | Preis |
+   |---|---|---|
+   | Glücksbringer-Paket | 3 Glücksbringer, wähle 1 | $6 |
+   | Mega-Glücksbringer-Paket (selten) | 5 Glücksbringer, wähle 2 | $10 |
+   | Notizblock | 3 Notizzettel, wähle 1 | $4 |
+   | Dicker Notizblock | 5 Notizzettel, wähle 2 | $7 |
+   | Würfelbeutel | 3 Würfel-Seiten/Materialien, wähle 1 | $5 |
+   | Wundertüte | 4 gemischte Karten, wähle 1 | $5 |
+6. *(geplant)* **Einmal-Items** – Würfel auf beliebige Seite drehen, Kategorie wieder freischalten.
 
 ## Bosse
 | Boss | Effekt |
