@@ -1,0 +1,611 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Würfel-Roguelike – Prototyp</title>
+<style>
+:root{
+  --felt:#11402f;--felt2:#0a281e;--line:#2c5345;--text:#eef4f0;
+  --muted:#94ada1;--accent:#f2c14e;--chips:#4ea8de;--mult:#ef5b4f;--good:#5fd18b;
+}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;color:var(--text);font-family:system-ui,"Segoe UI",sans-serif;
+  background:radial-gradient(circle at 50% 25%,var(--felt),var(--felt2) 75%) fixed}
+button{font:inherit;cursor:pointer;border:none;border-radius:8px;padding:8px 14px;background:#2e5e4c;color:var(--text)}
+button:hover:not(:disabled){filter:brightness(1.2)}
+button:disabled{opacity:.4;cursor:default}
+button.primary{background:var(--accent);color:#2a1f00;font-weight:700}
+.app{display:grid;grid-template-columns:220px minmax(0,1fr) 310px;gap:14px;padding:14px;max-width:1300px;margin:0 auto}
+.panel{background:rgba(0,0,0,.25);border:1px solid var(--line);border-radius:12px;padding:12px}
+h2{margin:0 0 8px;font-size:14px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.stat{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.06)}
+.stat b{font-size:18px}
+.money{color:var(--accent)}
+.boss{margin-top:10px;padding:8px;border-radius:8px;background:rgba(239,91,79,.15);border:1px solid rgba(239,91,79,.4);font-size:13px}
+.boss.active{background:rgba(239,91,79,.3)}
+.small{font-size:12px;color:var(--muted)}
+.center{display:flex;flex-direction:column;gap:12px;min-width:0}
+.charms{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.charm{background:#3b2d4f;border:1px solid #6b5591;border-radius:10px;padding:8px;font-size:12px;min-height:92px;display:flex;flex-direction:column;gap:4px}
+.charm.empty{background:transparent;border:1px dashed var(--line);color:var(--muted);align-items:center;justify-content:center}
+.charm.disabled{opacity:.35;filter:grayscale(1)}
+.charm .name{font-weight:700;font-size:13px}
+.charm .sell{margin-top:auto;padding:3px 6px;font-size:11px;background:rgba(255,255,255,.1)}
+.scorebox{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.scorebox .big{font-size:30px;font-weight:800}
+.bar{height:10px;background:rgba(255,255,255,.1);border-radius:6px;overflow:hidden;flex:1;min-width:120px}
+.bar>div{height:100%;background:var(--good);transition:width .4s}
+.dicerow{display:flex;gap:14px;justify-content:center;padding:18px 0 8px;flex-wrap:wrap}
+.die{width:72px;height:72px;border-radius:14px;background:#f7f3ea;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);
+  padding:10px;box-shadow:0 5px 0 #b9b2a3;cursor:pointer;position:relative;transition:transform .15s;color:#222}
+.die .pip{width:12px;height:12px;border-radius:50%;background:currentColor;margin:auto}
+.die .face{grid-area:1/1/-1/-1;display:flex;align-items:center;justify-content:center;font-size:38px;font-weight:800}
+.die.held{transform:translateY(-12px);outline:3px solid var(--accent);outline-offset:2px}
+.die.locked{outline:3px solid var(--mult)}
+.die.gold{background:linear-gradient(135deg,#ffe58f,#d19c12);box-shadow:0 5px 0 #8a6608}
+.die.glass{background:linear-gradient(135deg,rgba(215,240,255,.9),rgba(120,180,235,.65));box-shadow:0 5px 0 #5b8fc0}
+.die.fire{background:linear-gradient(135deg,#ffb36b,#e0452b);box-shadow:0 5px 0 #8c2414;color:#fff}
+.die.rolling{animation:roll .35s}
+@keyframes roll{0%{transform:rotate(0) scale(1)}40%{transform:rotate(25deg) scale(.8)}100%{transform:rotate(0) scale(1)}}
+.tag{position:absolute;bottom:-20px;left:0;right:0;text-align:center;font-size:10px;color:var(--accent);font-weight:700}
+.controls{display:flex;gap:10px;justify-content:center;align-items:center;flex-wrap:wrap;margin-top:14px}
+.result{font-size:14px}
+.result .formula{font-size:22px;font-weight:800;margin:4px 0}
+.chipsc{color:var(--chips)}.multc{color:var(--mult)}
+.result ul{margin:6px 0 0;padding-left:18px;color:var(--muted);font-size:13px}
+.block{width:100%;border-collapse:collapse;font-size:13px}
+.block td{padding:6px 4px;border-bottom:1px solid rgba(255,255,255,.06)}
+.block tr.cat{cursor:pointer}
+.block tr.cat:hover:not(.used){background:rgba(255,255,255,.07)}
+.block tr.used{opacity:.35;cursor:default}
+.block tr.sep td{padding:2px;border-bottom:2px solid var(--line)}
+.block .lv{color:var(--accent);font-size:11px}
+.block .val{text-align:right;font-weight:700;white-space:nowrap}
+.block .valid{color:var(--good)}
+.block .strike{color:var(--muted);font-weight:400}
+.shopgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
+.offer{background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:6px;font-size:13px}
+.offer.charm-o{border-color:#6b5591}
+.offer .name{font-weight:700}
+.offer.sold{opacity:.3}
+.offer button{margin-top:auto}
+.dicelist{display:flex;flex-direction:column;gap:6px;font-size:13px}
+.dicelist .row{display:flex;gap:8px;align-items:center;padding:6px 8px;border-radius:8px;background:rgba(0,0,0,.25)}
+.dicelist .row.pick{cursor:pointer;outline:1px solid var(--accent)}
+.dicelist .row.pick:hover{background:rgba(242,193,78,.2)}
+.facechip{display:inline-block;min-width:22px;text-align:center;padding:2px 4px;border-radius:4px;background:#f7f3ea;color:#222;font-weight:700;font-size:12px}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;z-index:10;padding:16px}
+.overlay .panel{background:#123528;max-width:420px;text-align:center;padding:24px}
+#toast{position:fixed;left:50%;top:16px;transform:translateX(-50%);background:#000c;padding:10px 16px;border-radius:8px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:20}
+#toast.show{opacity:1}
+@media (max-width:950px){
+  .app{grid-template-columns:1fr}
+  .charms{grid-template-columns:repeat(auto-fill,minmax(120px,1fr))}
+  .die{width:56px;height:56px;padding:7px}.die .pip{width:9px;height:9px}.die .face{font-size:28px}
+}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<div id="toast"></div>
+<script>
+// ===================== Hilfsfunktionen =====================
+const rnd = n => Math.floor(Math.random() * n);
+const pick = a => a[rnd(a.length)];
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const fmt = n => Math.floor(n).toLocaleString('de-DE');
+const fmtM = n => Number.isInteger(n) ? n : n.toFixed(1);
+function weightedPick(list) { const t = list.reduce((s, x) => s + x.w, 0); let r = Math.random() * t; for (const x of list) { if ((r -= x.w) < 0) return x; } return list[list.length - 1]; }
+
+// ===================== Balance-Werte =====================
+const WEEK_BASE    = [100, 250, 600, 1400, 3200, 7000, 15000, 32000]; // Ziel der 1. Runde jeder Woche
+const ROUND_FACTOR = [1, 1.5, 2];
+const ROUND_NAMES  = ['Kleine Rate', 'Große Rate', 'Boss-Rate'];
+const ROUND_REWARD = [3, 4, 5];
+const MAX_CHARMS = 5;
+const UPPER_BONUS_AT = 63;
+
+// ===================== Kategorien =====================
+const CATS = [
+  { id: 'ones',   name: 'Einser',  n: 1, chips: 5, mult: 1, lvChips: 10, lvMult: 1 },
+  { id: 'twos',   name: 'Zweier',  n: 2, chips: 5, mult: 1, lvChips: 10, lvMult: 1 },
+  { id: 'threes', name: 'Dreier',  n: 3, chips: 5, mult: 1, lvChips: 10, lvMult: 1 },
+  { id: 'fours',  name: 'Vierer',  n: 4, chips: 5, mult: 1, lvChips: 10, lvMult: 1 },
+  { id: 'fives',  name: 'Fünfer',  n: 5, chips: 5, mult: 1, lvChips: 10, lvMult: 1 },
+  { id: 'sixes',  name: 'Sechser', n: 6, chips: 5, mult: 1, lvChips: 10, lvMult: 1 },
+  { id: 'three',  name: 'Dreierpasch',   chips: 15,  mult: 2, lvChips: 15, lvMult: 1 },
+  { id: 'four',   name: 'Viererpasch',   chips: 30,  mult: 3, lvChips: 20, lvMult: 2 },
+  { id: 'full',   name: 'Full House',    chips: 35,  mult: 3, lvChips: 20, lvMult: 2 },
+  { id: 'small',  name: 'Kleine Straße', chips: 30,  mult: 3, lvChips: 20, lvMult: 2 },
+  { id: 'large',  name: 'Große Straße',  chips: 45,  mult: 4, lvChips: 25, lvMult: 2 },
+  { id: 'five',   name: 'Fünfling',      chips: 100, mult: 8, lvChips: 40, lvMult: 3 },
+  { id: 'chance', name: 'Chance',        chips: 0,   mult: 1, lvChips: 10, lvMult: 1 },
+];
+const CAT_BY = Object.fromEntries(CATS.map(c => [c.id, c]));
+
+// ===================== Bosse =====================
+const BOSSES = [
+  { id: 'miser',   name: 'Der Geizhals',          desc: 'Nur 1 Nachwurf pro Wurf' },
+  { id: 'wall',    name: 'Die Mauer',             desc: 'Straßen zählen nicht' },
+  { id: 'cashier', name: 'Der Kassierer',         desc: 'Gerade Augen zählen 0 Chips' },
+  { id: 'guard',   name: 'Der Wächter',           desc: 'Ein Würfel ist die ganze Runde festgeklebt' },
+  { id: 'thief',   name: 'Der Dieb',              desc: 'Ein zufälliger Glücksbringer ist diese Runde deaktiviert' },
+  { id: 'tax',     name: 'Der Steuereintreiber',  desc: '1 Wurf weniger in dieser Runde' },
+];
+
+// ===================== Materialien =====================
+const MATS = {
+  gold:  { name: 'Gold',  desc: '+$1 bei jedem gewerteten Wurf' },
+  glass: { name: 'Glas',  desc: '×2 Mult wenn er zählt, 1 zu 4 Chance zu zerbrechen' },
+  fire:  { name: 'Feuer', desc: '+4 Mult wenn er zählt' },
+};
+
+// ===================== Glücksbringer =====================
+// apply(c, inst) verändert c.chips / c.mult und gibt einen Log-Text zurück, wenn er auslöst.
+const CHARMS = [
+  { id: 'snake', name: 'Schlangenaugen', price: 5, desc: () => '+4 Mult für jede gewertete 1',
+    apply: c => { const n = c.countedVals.filter(v => v === 1).length; if (n) { c.mult += 4 * n; return `+${4 * n} Mult`; } } },
+  { id: 'spiesser', name: 'Spießer', price: 6, desc: () => '×3 Mult, wenn du in diesem Wurf nicht nachgewürfelt hast',
+    apply: c => { if (G.rerollsUsed === 0) { c.mult *= 3; return '×3 Mult'; } } },
+  { id: 'stairs', name: 'Treppenhaus', price: 6, desc: () => 'Kleine Straße braucht nur 3 in Folge, Große Straße nur 4' },
+  { id: 'gambler', name: 'Zocker', price: 7, desc: i => `+1 Mult pro Nachwurf seit Kauf (aktuell +${i ? i.n : 0})`,
+    apply: (c, i) => { if (i.n) { c.mult += i.n; return `+${i.n} Mult`; } } },
+  { id: 'fullhouse', name: 'Volles Haus', price: 5, desc: () => 'Full House: ×3 Mult',
+    apply: c => { if (c.cat.id === 'full') { c.mult *= 3; return '×3 Mult'; } } },
+  { id: 'moneybag', name: 'Geldsack', price: 6, desc: () => '+1 Mult pro $4 im Besitz',
+    apply: c => { const m = Math.floor(G.money / 4); if (m) { c.mult += m; return `+${m} Mult`; } } },
+  { id: 'loaded', name: 'Gezinkt', price: 5, desc: () => 'Der erste Wurf jeder Runde enthält garantiert ein Paar' },
+  { id: 'badluck', name: 'Pech gehabt', price: 4, desc: () => 'Eine Kategorie streichen gibt +$5' },
+  { id: 'highway', name: 'Autobahn', price: 5, desc: () => 'Große Straße: +15 Mult',
+    apply: c => { if (c.cat.id === 'large') { c.mult += 15; return '+15 Mult'; } } },
+  { id: 'highnum', name: 'Hohe Hausnummer', price: 4, desc: () => '+10 Chips für jede gewertete 6',
+    apply: c => { const n = c.countedVals.filter(v => v === 6).length; if (n) { c.chips += 10 * n; return `+${10 * n} Chips`; } } },
+  { id: 'odd', name: 'Ungerade Bande', price: 5, desc: () => '+3 Mult für jeden gewerteten ungeraden Würfel',
+    apply: c => { const n = c.countedVals.filter(v => v % 2 === 1).length; if (n) { c.mult += 3 * n; return `+${3 * n} Mult`; } } },
+  { id: 'collector', name: 'Sammler', price: 6, desc: () => '+2 Mult pro bereits benutzter Kategorie diese Woche',
+    apply: c => { const n = G.used.size; if (n) { c.mult += 2 * n; return `+${2 * n} Mult`; } } },
+  { id: 'early', name: 'Frühaufsteher', price: 6, desc: () => '×2 Mult beim ersten Wurf jeder Runde',
+    apply: c => { if (G.throwsLeft === G.throwsThisRound) { c.mult *= 2; return '×2 Mult'; } } },
+  { id: 'lucky', name: 'Glückspilz', price: 5, desc: () => '1 zu 4 Chance auf ×4 Mult',
+    apply: c => { if (!c.preview && Math.random() < 0.25) { c.mult *= 4; return '×4 Mult!'; } } },
+  { id: 'teacher', name: 'Grundschullehrer', price: 5, desc: () => 'Einser–Sechser: +30 Chips und +4 Mult',
+    apply: c => { if (c.cat.n) { c.chips += 30; c.mult += 4; return '+30 Chips, +4 Mult'; } } },
+  { id: 'fivehunter', name: 'Fünflingsjäger', price: 6, desc: () => 'Fünfling: ×5 Mult',
+    apply: c => { if (c.cat.id === 'five') { c.mult *= 5; return '×5 Mult'; } } },
+  { id: 'recycler', name: 'Recycler', price: 7, desc: () => '+1 Nachwurf pro Wurf' },
+  { id: 'interest', name: 'Zinseszins', price: 6, desc: () => 'Zinsen bis max. $10 statt $5' },
+  { id: 'growth', name: 'Wachstum', price: 6, desc: i => `+4 Chips pro gewertetem Wurf seit Kauf (aktuell +${i ? i.n * 4 : 0})`,
+    apply: (c, i) => { if (i.n) { c.chips += i.n * 4; return `+${i.n * 4} Chips`; } } },
+  { id: 'pairs', name: 'Doppelt hält besser', price: 4, desc: () => '+5 Mult pro Paar (oder mehr) im Wurf',
+    apply: c => { const cnt = {}; c.vals.forEach(v => cnt[v] = (cnt[v] || 0) + 1); const p = Object.values(cnt).filter(x => x >= 2).length; if (p) { c.mult += 5 * p; return `+${5 * p} Mult`; } } },
+];
+const CHARM_BY = Object.fromEntries(CHARMS.map(c => [c.id, c]));
+
+// ===================== Shop-Items =====================
+function replaceLowest(d, val) {
+  let idx = -1;
+  d.faces.forEach((f, i) => { if (f !== 'W' && (idx < 0 || f < d.faces[idx])) idx = i; });
+  if (idx >= 0) d.faces[idx] = val;
+}
+const ITEMS = [
+  { w: 5, gen: () => { const cat = pick(CATS); return { name: `Notizzettel: ${cat.name}`, desc: `${cat.name} +1 Level (+${cat.lvChips} Chips, +${cat.lvMult} Mult)`, price: 3, buy: () => G.levels[cat.id]++ }; } },
+  { w: 2, gen: () => ({ name: 'Glücks-Seite', desc: 'Die niedrigste Seite eines Würfels wird zur 6', price: 4, die: d => replaceLowest(d, 6) }) },
+  { w: 2, gen: () => ({ name: '7er-Seite', desc: 'Die niedrigste Seite eines Würfels wird zur 7', price: 5, die: d => replaceLowest(d, 7) }) },
+  { w: 1, gen: () => ({ name: 'Joker-Seite ★', desc: 'Die niedrigste Seite eines Würfels wird ★ (zählt als beste Zahl)', price: 8, die: d => replaceLowest(d, 'W') }) },
+  ...Object.entries(MATS).map(([k, m]) => ({ w: 1.5, gen: () => ({ name: `${m.name}würfel`, desc: `Ein Würfel wird zu ${m.name}: ${m.desc}`, price: k === 'glass' ? 6 : 5, die: d => d.mat = k }) })),
+  { w: 0.5, gen: () => ({ name: 'Gutschein: Nachwurf', desc: 'Permanent +1 Nachwurf pro Wurf', price: 10, buy: () => G.baseRerolls++ }) },
+  { w: 0.5, gen: () => ({ name: 'Gutschein: Wurf', desc: 'Permanent +1 Wurf pro Runde', price: 12, buy: () => G.baseThrows++ }) },
+];
+
+// ===================== Spielzustand =====================
+let G;
+function newGame() {
+  G = {
+    week: 1, round: 1, money: 4, score: 0, target: 0,
+    baseThrows: 4, baseRerolls: 2, throwsLeft: 0, throwsThisRound: 0, rerollsLeft: 0, rerollsUsed: 0,
+    rolled: false, used: new Set(), levels: Object.fromEntries(CATS.map(c => [c.id, 1])),
+    charms: [], dice: Array.from({ length: 5 }, () => ({ faces: [1, 2, 3, 4, 5, 6], mat: null, value: null, held: false })),
+    boss: pick(BOSSES), upperSum: 0, upperBonus: false, phase: 'play', last: null, shop: null,
+    guardDie: -1, guardSet: false, disabledCharm: -1, firstRoll: true, rolling: new Set(),
+  };
+  startRound();
+}
+const bossIs = id => G.round === 3 && G.boss.id === id;
+const activeCharms = () => G.charms.filter((_, i) => i !== G.disabledCharm);
+const has = id => activeCharms().some(c => c.id === id);
+
+function startRound() {
+  G.target = Math.round(WEEK_BASE[G.week - 1] * ROUND_FACTOR[G.round - 1]);
+  G.score = 0;
+  G.throwsThisRound = G.baseThrows - (bossIs('tax') ? 1 : 0);
+  G.throwsLeft = G.throwsThisRound;
+  G.firstRoll = true;
+  G.guardDie = bossIs('guard') ? rnd(G.dice.length) : -1;
+  G.guardSet = false;
+  G.disabledCharm = bossIs('thief') && G.charms.length ? rnd(G.charms.length) : -1;
+  G.dice.forEach(d => { d.held = false; d.value = null; });
+  G.last = null;
+  G.phase = 'play';
+  newThrow();
+  render();
+}
+
+function newThrow() {
+  G.rolled = false;
+  G.rerollsUsed = 0;
+  G.rerollsLeft = bossIs('miser') ? 1 : G.baseRerolls + (has('recycler') ? 1 : 0);
+  G.dice.forEach((d, i) => { if (i !== G.guardDie) d.held = false; });
+  if (G.used.size >= CATS.length) { G.used.clear(); toast('Block voll – neuer Block!'); }
+}
+
+// ===================== Würfeln =====================
+function rollDice(initial) {
+  G.rolling = new Set();
+  G.dice.forEach((d, i) => {
+    if (i === G.guardDie && G.guardSet) return;
+    if (initial || !d.held) { d.value = pick(d.faces); G.rolling.add(i); }
+  });
+  if (G.guardDie >= 0) { G.guardSet = true; G.dice[G.guardDie].held = true; }
+  if (initial && G.firstRoll && has('loaded')) {
+    const vals = G.dice.map(d => d.value);
+    if (new Set(vals).size === vals.length) {
+      const free = G.dice.map((_, i) => i).filter(i => i !== G.guardDie);
+      G.dice[free[1]].value = G.dice[free[0]].value;
+    }
+  }
+  G.firstRoll = false;
+  setTimeout(() => { G.rolling = new Set(); render(); }, 360);
+}
+
+function onRoll() {
+  if (G.phase !== 'play') return;
+  if (!G.rolled) { rollDice(true); G.rolled = true; }
+  else {
+    if (G.rerollsLeft <= 0 || G.dice.every(d => d.held)) return;
+    G.rerollsLeft--; G.rerollsUsed++;
+    activeCharms().filter(c => c.id === 'gambler').forEach(c => c.n++);
+    rollDice(false);
+  }
+  render();
+}
+
+function toggleHold(i) {
+  if (G.phase !== 'play' || !G.rolled || i === G.guardDie) return;
+  G.dice[i].held = !G.dice[i].held;
+  render();
+}
+
+// ===================== Wertung =====================
+function longestRun(v) {
+  const s = [...new Set(v)].sort((a, b) => a - b);
+  let best = 1, cur = 1;
+  for (let i = 1; i < s.length; i++) { cur = s[i] === s[i - 1] + 1 ? cur + 1 : 1; best = Math.max(best, cur); }
+  return best;
+}
+
+function evalPlain(cat, v) {
+  const counts = {}; v.forEach(x => counts[x] = (counts[x] || 0) + 1);
+  const cs = Object.values(counts).sort((a, b) => b - a);
+  const all = v.map((_, i) => i);
+  const easy = has('stairs') ? 1 : 0;
+  let valid = false, counted = all;
+  if (cat.n) { counted = all.filter(i => v[i] === cat.n); valid = counted.length > 0; }
+  else switch (cat.id) {
+    case 'three':  valid = cs[0] >= 3; break;
+    case 'four':   valid = cs[0] >= 4; break;
+    case 'full':   valid = cs[0] === 3 && cs[1] === 2; break;
+    case 'small':  valid = longestRun(v) >= 4 - easy && !bossIs('wall'); break;
+    case 'large':  valid = longestRun(v) >= 5 - easy && !bossIs('wall'); break;
+    case 'five':   valid = cs[0] === v.length; break;
+    case 'chance': valid = true; break;
+  }
+  return { valid, counted, vals: v, sum: counted.reduce((s, i) => s + v[i], 0) };
+}
+
+// Joker-Seiten (★) werden auf den Wert gesetzt, der für diese Kategorie am meisten bringt.
+function evalCat(cat, vals) {
+  const wild = vals.map((v, i) => v === 'W' ? i : -1).filter(i => i >= 0);
+  if (!wild.length) return evalPlain(cat, vals);
+  let best = null;
+  for (let k = 0; k < 7 ** wild.length; k++) {
+    const v = vals.slice(); let x = k;
+    for (const i of wild) { v[i] = (x % 7) + 1; x = Math.floor(x / 7); }
+    const r = evalPlain(cat, v);
+    if (r.valid && (!best || r.sum > best.sum)) best = r;
+  }
+  return best || { valid: false };
+}
+
+function calc(cat, preview) {
+  const ev = evalCat(cat, G.dice.map(d => d.value));
+  if (!ev.valid) return { valid: false, total: 0, log: [] };
+  const lv = G.levels[cat.id];
+  const c = {
+    cat, preview, vals: ev.vals, counted: ev.counted, countedVals: ev.counted.map(i => ev.vals[i]),
+    chips: cat.chips + cat.lvChips * (lv - 1), mult: cat.mult + cat.lvMult * (lv - 1),
+    money: 0, log: [], broken: [], sum: ev.sum,
+  };
+  c.log.push(`${cat.name} Lv.${lv}: ${c.chips} Chips × ${c.mult} Mult`);
+  let s = 0;
+  for (const i of c.counted) { let x = ev.vals[i]; if (bossIs('cashier') && x % 2 === 0) x = 0; s += x; }
+  c.chips += s; c.log.push(`Augen: +${s} Chips`);
+  for (const i of c.counted) {
+    const m = G.dice[i].mat;
+    if (m === 'fire') { c.mult += 4; c.log.push('Feuerwürfel: +4 Mult'); }
+    if (m === 'glass') { c.mult *= 2; c.log.push('Glaswürfel: ×2 Mult'); if (!preview && Math.random() < 0.25) c.broken.push(i); }
+  }
+  const gold = G.dice.filter(d => d.mat === 'gold').length;
+  if (gold) { c.money += gold; c.log.push(`Goldwürfel: +$${gold}`); }
+  for (const inst of activeCharms()) {
+    const def = CHARM_BY[inst.id];
+    const r = def.apply && def.apply(c, inst);
+    if (r) c.log.push(`${def.name}: ${r}`);
+  }
+  if (G.upperBonus) { c.mult *= 2; c.log.push('Oberer Bonus: ×2 Mult'); }
+  c.valid = true;
+  c.total = Math.floor(c.chips * c.mult);
+  return c;
+}
+
+function chooseCat(id) {
+  if (G.phase !== 'play' || !G.rolled || G.used.has(id)) return;
+  const cat = CAT_BY[id];
+  let r = calc(cat, false);
+  if (!r.valid) {
+    if (!confirm(`${cat.name} streichen (0 Punkte)?`)) return;
+    r = { valid: false, total: 0, chips: 0, mult: 0, log: ['Gestrichen'] };
+    if (has('badluck')) { G.money += 5; r.log.push('Pech gehabt: +$5'); }
+  } else {
+    G.money += r.money;
+    r.broken.forEach(i => G.dice[i].mat = null);
+    if (r.broken.length) r.log.push(`💥 ${r.broken.length} Glaswürfel zerbrochen`);
+    if (cat.n) {
+      G.upperSum += r.sum;
+      if (!G.upperBonus && G.upperSum >= UPPER_BONUS_AT) { G.upperBonus = true; r.log.push('⭐ Oberer Bonus: ×2 Mult für den Rest der Woche!'); toast('⭐ Oberer Bonus erreicht!'); }
+    }
+    activeCharms().filter(c => c.id === 'growth').forEach(c => c.n++);
+  }
+  G.score += r.total;
+  G.used.add(id);
+  G.throwsLeft--;
+  G.last = { name: cat.name, ...r };
+  if (G.score >= G.target) return winRound();
+  if (G.throwsLeft <= 0) { G.phase = 'over'; return render(); }
+  newThrow();
+  render();
+}
+
+// ===================== Runde gewonnen / Shop =====================
+function winRound() {
+  const reward = ROUND_REWARD[G.round - 1];
+  const left = G.throwsLeft;
+  const interest = Math.min(has('interest') ? 10 : 5, Math.floor(G.money / 5));
+  G.money += reward + left + interest;
+  if (G.week === WEEK_BASE.length && G.round === 3) { G.phase = 'win'; return render(); }
+  G.disabledCharm = -1;
+  G.shop = { reward, left, interest, rerollCost: 2, picking: null, offers: [] };
+  genOffers();
+  G.phase = 'shop';
+  render();
+}
+
+function genOffers() {
+  const owned = new Set(G.charms.map(c => c.id));
+  const charms = shuffle(CHARMS.filter(c => !owned.has(c.id))).slice(0, 2)
+    .map(c => ({ kind: 'charm', id: c.id, name: c.name, desc: c.desc(), price: c.price }));
+  const items = [0, 1].map(() => ({ kind: 'item', ...weightedPick(ITEMS).gen() }));
+  G.shop.offers = [...charms, ...items];
+}
+
+function buy(i) {
+  const o = G.shop.offers[i];
+  if (o.sold || G.money < o.price) return;
+  if (o.kind === 'charm') {
+    if (G.charms.length >= MAX_CHARMS) return toast('Kein Platz – verkaufe zuerst einen Glücksbringer');
+    G.charms.push({ id: o.id, n: 0 });
+  } else if (o.die) { G.shop.picking = i; return render(); }
+  else o.buy();
+  G.money -= o.price; o.sold = true;
+  render();
+}
+
+function applyDie(d) {
+  const o = G.shop.offers[G.shop.picking];
+  o.die(G.dice[d]);
+  G.money -= o.price; o.sold = true; G.shop.picking = null;
+  render();
+}
+
+function shopReroll() {
+  if (G.money < G.shop.rerollCost) return;
+  G.money -= G.shop.rerollCost; G.shop.rerollCost++;
+  genOffers(); render();
+}
+
+function sellCharm(i) {
+  const def = CHARM_BY[G.charms[i].id];
+  G.money += Math.max(1, Math.floor(def.price / 2));
+  G.charms.splice(i, 1);
+  if (i === G.disabledCharm) G.disabledCharm = -1; else if (i < G.disabledCharm) G.disabledCharm--;
+  render();
+}
+
+function nextRound() {
+  if (G.round === 3) {
+    G.week++; G.round = 1; G.used.clear(); G.upperSum = 0; G.upperBonus = false; G.boss = pick(BOSSES);
+  } else G.round++;
+  G.shop = null;
+  startRound();
+}
+
+// ===================== Darstellung =====================
+const PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8], 7: [0, 2, 3, 4, 5, 6, 8] };
+function dieFace(v) {
+  if (v === null) return '<div class="face">?</div>';
+  if (v === 'W') return '<div class="face">★</div>';
+  return Array.from({ length: 9 }, (_, k) => PIPS[v].includes(k) ? '<div class="pip"></div>' : '<div></div>').join('');
+}
+const faceLabel = f => f === 'W' ? '★' : f;
+
+function renderDiceList(pickMode) {
+  return `<div class="dicelist">${G.dice.map((d, i) => `
+    <div class="row ${pickMode ? 'pick' : ''}" ${pickMode ? `data-act="pickDie" data-v="${i}"` : ''}>
+      <b>W${i + 1}</b> ${d.faces.map(f => `<span class="facechip">${faceLabel(f)}</span>`).join('')}
+      ${d.mat ? `<span class="small">${MATS[d.mat].name}</span>` : ''}
+    </div>`).join('')}</div>`;
+}
+
+function renderCharms() {
+  const slots = [];
+  for (let i = 0; i < MAX_CHARMS; i++) {
+    const inst = G.charms[i];
+    if (!inst) { slots.push('<div class="charm empty">leer</div>'); continue; }
+    const def = CHARM_BY[inst.id];
+    slots.push(`<div class="charm ${i === G.disabledCharm ? 'disabled' : ''}">
+      <div class="name">${def.name}</div><div>${def.desc(inst)}</div>
+      <button class="sell" data-act="sell" data-v="${i}">Verkaufen $${Math.max(1, Math.floor(def.price / 2))}</button></div>`);
+  }
+  return `<div class="charms">${slots.join('')}</div>`;
+}
+
+function renderBlock() {
+  const rows = CATS.map((cat, idx) => {
+    const lv = G.levels[cat.id];
+    const used = G.used.has(cat.id);
+    let val = `<span class="small">${cat.chips + cat.lvChips * (lv - 1)}×${cat.mult + cat.lvMult * (lv - 1)}</span>`;
+    if (used) val = '✓';
+    else if (G.rolled && G.phase === 'play') {
+      const r = calc(cat, true);
+      val = r.valid ? `<span class="valid">${fmt(r.total)}</span>` : '<span class="strike">streichen</span>';
+    }
+    const sep = idx === 6 ? '<tr class="sep"><td colspan="2"></td></tr>' : '';
+    return `${sep}<tr class="cat ${used ? 'used' : ''}" data-act="cat" data-v="${cat.id}">
+      <td>${cat.name} <span class="lv">Lv.${lv}</span></td><td class="val">${val}</td></tr>`;
+  });
+  return `<h2>Block · Woche ${G.week}</h2><table class="block">${rows.join('')}</table>
+    <div class="small" style="margin-top:8px">Jede Kategorie einmal pro Woche. Ungültige Kategorie wählen = streichen.</div>`;
+}
+
+function renderPlay() {
+  const pct = Math.min(100, G.score / G.target * 100);
+  const canReroll = G.rolled && G.rerollsLeft > 0 && G.dice.some(d => !d.held);
+  const last = G.last ? `<div class="panel result">
+      <div>${G.last.name}</div>
+      <div class="formula"><span class="chipsc">${fmt(G.last.chips)}</span> × <span class="multc">${fmtM(G.last.mult)}</span> = ${fmt(G.last.total)}</div>
+      <ul>${G.last.log.map(l => `<li>${l}</li>`).join('')}</ul></div>` : '';
+  return `
+    <div class="panel">
+      <div class="scorebox">
+        <div><div class="small">Punkte</div><div class="big">${fmt(G.score)}</div></div>
+        <div class="bar"><div style="width:${pct}%"></div></div>
+        <div><div class="small">Ziel</div><div class="big">${fmt(G.target)}</div></div>
+      </div>
+      <div class="dicerow">${G.dice.map((d, i) => `
+        <div class="die ${d.held ? 'held' : ''} ${i === G.guardDie ? 'locked' : ''} ${d.mat || ''} ${G.rolling.has(i) ? 'rolling' : ''}"
+             data-act="hold" data-v="${i}" title="Seiten: ${d.faces.map(faceLabel).join(' ')}">
+          ${dieFace(d.value)}
+          ${i === G.guardDie ? '<div class="tag" style="color:var(--mult)">FESTGEKLEBT</div>' : d.held ? '<div class="tag">GEHALTEN</div>' : ''}
+        </div>`).join('')}
+      </div>
+      <div class="controls">
+        ${G.rolled
+          ? `<button class="primary" data-act="roll" ${canReroll ? '' : 'disabled'}>Nachwürfeln (${G.rerollsLeft})</button>`
+          : `<button class="primary" data-act="roll">Würfeln</button>`}
+        <span class="small">${G.rolled ? 'Würfel anklicken zum Halten · Kategorie im Block wählen' : 'Leertaste = würfeln · 1–5 = halten'}</span>
+      </div>
+    </div>
+    ${last}`;
+}
+
+function renderShop() {
+  const s = G.shop;
+  const offers = s.offers.map((o, i) => `
+    <div class="offer ${o.kind === 'charm' ? 'charm-o' : ''} ${o.sold ? 'sold' : ''}">
+      <div class="small">${o.kind === 'charm' ? 'Glücksbringer' : 'Item'}</div>
+      <div class="name">${o.name}</div><div>${o.desc}</div>
+      <button data-act="buy" data-v="${i}" ${o.sold || G.money < o.price ? 'disabled' : ''}>${o.sold ? 'Gekauft' : `Kaufen $${o.price}`}</button>
+    </div>`).join('');
+  return `
+    <div class="panel">
+      <h2>Rate bezahlt! 🎉</h2>
+      <div>+$${s.reward} Belohnung · +$${s.left} übrige Würfe · +$${s.interest} Zinsen</div>
+    </div>
+    <div class="panel">
+      <h2>Shop</h2>
+      ${s.picking !== null
+        ? `<div style="margin-bottom:8px"><b>${s.offers[s.picking].name}:</b> Welchen Würfel? <button data-act="cancelPick">Abbrechen</button></div>${renderDiceList(true)}`
+        : `<div class="shopgrid">${offers}</div>
+           <div class="controls">
+             <button data-act="shopReroll" ${G.money < s.rerollCost ? 'disabled' : ''}>Neu mischen $${s.rerollCost}</button>
+             <button class="primary" data-act="next">Weiter →</button>
+           </div>`}
+    </div>
+    <div class="panel"><h2>Deine Würfel</h2>${renderDiceList(false)}</div>`;
+}
+
+function renderOverlay() {
+  if (G.phase === 'over') return `<div class="overlay"><div class="panel">
+    <h1>Pleite! 💸</h1><p>Das Casino hat dich in Woche ${G.week}, ${ROUND_NAMES[G.round - 1]} erwischt.</p>
+    <p>${fmt(G.score)} / ${fmt(G.target)} Punkte</p><button class="primary" data-act="restart">Neuer Run</button></div></div>`;
+  if (G.phase === 'win') return `<div class="overlay"><div class="panel">
+    <h1>Schulden getilgt! 🏆</h1><p>Du hast alle ${WEEK_BASE.length} Wochen überlebt.</p>
+    <button class="primary" data-act="restart">Neuer Run</button></div></div>`;
+  return '';
+}
+
+function render() {
+  const upper = Math.min(G.upperSum, UPPER_BONUS_AT);
+  document.getElementById('root').innerHTML = `
+    <div class="app">
+      <div class="panel">
+        <h2>Lage</h2>
+        <div class="stat"><span>Woche</span><b>${G.week} / ${WEEK_BASE.length}</b></div>
+        <div class="stat"><span>Runde</span><b>${ROUND_NAMES[G.round - 1]}</b></div>
+        <div class="stat"><span>Geld</span><b class="money">$${G.money}</b></div>
+        <div class="stat"><span>Würfe übrig</span><b>${G.throwsLeft}</b></div>
+        <div class="stat"><span>Nachwürfe</span><b>${G.rerollsLeft}</b></div>
+        <div class="stat"><span>Oberer Bonus</span><b>${G.upperBonus ? '⭐ aktiv' : `${upper}/${UPPER_BONUS_AT}`}</b></div>
+        <div class="boss ${G.round === 3 ? 'active' : ''}">
+          <b>${G.round === 3 ? 'Boss jetzt:' : 'Boss dieser Woche:'} ${G.boss.name}</b><br>${G.boss.desc}
+        </div>
+        <p class="small">Prototyp · Shift+M = +$20 (Test)</p>
+      </div>
+      <div class="center">
+        ${renderCharms()}
+        ${G.phase === 'shop' ? renderShop() : renderPlay()}
+      </div>
+      <div class="panel">${renderBlock()}</div>
+    </div>
+    ${renderOverlay()}`;
+}
+
+let toastTimer;
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+// ===================== Eingabe =====================
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-act]');
+  if (!el) return;
+  const v = el.dataset.v;
+  const actions = {
+    roll: onRoll, hold: () => toggleHold(+v), cat: () => chooseCat(v), sell: () => sellCharm(+v),
+    buy: () => buy(+v), pickDie: () => applyDie(+v), cancelPick: () => { G.shop.picking = null; render(); },
+    shopReroll, next: nextRound, restart: newGame,
+  };
+  actions[el.dataset.act]?.();
+});
+document.addEventListener('keydown', e => {
+  if (e.code === 'Space') { e.preventDefault(); onRoll(); }
+  else if (/^Digit[1-5]$/.test(e.code)) toggleHold(+e.code.slice(5) - 1);
+  else if (e.code === 'KeyM' && e.shiftKey) { G.money += 20; render(); }
+});
+
+newGame();
+</script>
+</body>
+</html>

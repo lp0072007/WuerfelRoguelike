@@ -1,0 +1,16 @@
+# Godot 4
+.godot/
+/android/
+*.translation
+
+# Exporte / Builds
+export/
+build/
+*.exe
+*.pck
+*.zip
+
+# System
+.DS_Store
+Thumbs.db
+desktop.ini
