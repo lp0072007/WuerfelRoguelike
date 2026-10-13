@@ -77,6 +77,12 @@ h2{margin:0 0 8px;font-size:14px;text-transform:uppercase;letter-spacing:.08em;c
 .facechip{display:inline-block;min-width:22px;text-align:center;padding:2px 4px;border-radius:4px;background:#f7f3ea;color:#222;font-weight:700;font-size:12px}
 .overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;z-index:10;padding:16px}
 .overlay .panel{background:#123528;max-width:420px;text-align:center;padding:24px}
+.tut{background:#2a2140;border:1px solid #8e74c4;border-radius:12px;padding:12px 14px;display:flex;gap:12px;align-items:flex-start;font-size:14px;line-height:1.45}
+.tut .txt{flex:1}
+.tut .btns{display:flex;flex-direction:column;gap:6px;align-items:stretch}
+.tut .skip{background:transparent;color:var(--muted);font-size:12px;padding:4px 8px}
+.tut-hl{animation:tutpulse 1.2s infinite;border-radius:12px}
+@keyframes tutpulse{0%,100%{box-shadow:0 0 0 0 rgba(242,193,78,0)}50%{box-shadow:0 0 0 4px rgba(242,193,78,.9)}}
 #toast{position:fixed;left:50%;top:16px;transform:translateX(-50%);background:#000c;padding:10px 16px;border-radius:8px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:20}
 #toast.show{opacity:1}
 @media (max-width:950px){
@@ -198,6 +204,43 @@ const ITEMS = [
   { w: 0.5, gen: () => ({ name: 'Gutschein: Wurf', desc: 'Permanent +1 Wurf pro Runde', price: 12, buy: () => G.baseThrows++ }) },
 ];
 
+// ===================== Tutorial =====================
+// Jeder Schritt: text, hl = hervorgehobenes Element, on = Aktion, die weiterschaltet,
+// next = "Weiter"-Knopf, when = Schritt wird erst angezeigt, wenn die Bedingung stimmt.
+const TUT_STEPS = [
+  { text: '<b>Willkommen!</b> Du schuldest dem Würfel-Casino Geld. Jede Runde musst du ein <b>Punkteziel</b> erreichen, sonst ist der Run vorbei. Ein Run hat 8 Wochen mit je 3 Runden.',
+    hl: '.scorebox', next: true },
+  { text: 'Drück <b>Würfeln</b> (oder die Leertaste).', hl: '[data-act=roll]', on: 'roll' },
+  { text: 'Klick Würfel an (oder Taste 1–5), um sie zu <b>halten</b>. Dann <b>Nachwürfeln</b>: Die nicht gehaltenen Würfel werden neu geworfen. Das geht 2× pro Wurf.',
+    hl: '.dicerow', on: 'reroll', next: true },
+  { text: 'Rechts im <b>Block</b> siehst du, wie viele Punkte jede Kategorie mit deinen Würfeln gerade bringt. <span style="color:var(--good)">Grün</span> = gültig. Klick eine an, um den Wurf einzutragen.',
+    hl: '.block', on: 'score', when: () => G.phase === 'play' && G.rolled },
+  { text: 'So werden Punkte berechnet: <span class="chipsc">Chips</span> × <span class="multc">Mult</span>. Chips = Grundwert der Kategorie + Augensumme. Darunter steht jeder Effekt, der ausgelöst hat.',
+    hl: '.result', next: true, when: () => G.phase === 'play' && G.last },
+  { text: '<b>Wichtig:</b> Jede Kategorie darf nur <b>einmal pro Woche</b> benutzt werden (✓ = verbraucht). Heb dir starke Kategorien für schwere Runden auf! Schaffst du 63 Augen in Einser–Sechser, gibt es den <b>Oberen Bonus</b> (×2 Mult).',
+    hl: '.block', next: true, when: () => G.phase === 'play' },
+  { text: '<b>Rate bezahlt!</b> Du bekommst Geld: Grundbelohnung + $1 pro übrigem Wurf + Zinsen ($1 pro $5 gespart, max. $5). Sparen lohnt sich also!',
+    hl: '.money', next: true, when: () => G.phase === 'shop' && G.shop.picking === null },
+  { text: '<b>Shop:</b> <span style="color:#b9a3e6">Glücksbringer</span> wirken bei jedem Wurf (max. 5, von links nach rechts). <b>Items</b> leveln Kategorien oder bauen deine Würfel um, zum Beispiel neue Seiten oder Goldwürfel.',
+    hl: '.shopgrid', next: true, when: () => G.phase === 'shop' && G.shop.picking === null },
+  { text: '<b>Boss-Runde!</b> Jede Woche endet mit einem Boss, der eine Spezialregel hat. Sie steht links. Den Boss der Woche siehst du schon vorher, damit du planen kannst.',
+    hl: '.boss', next: true, when: () => G.phase === 'play' && G.round === 3 },
+  { text: 'Das war das Tutorial. Viel Glück beim Abbezahlen! 🎲 Du kannst es links jederzeit neu starten.',
+    next: true, when: () => G.phase === 'play' },
+];
+let tut = { step: 0, active: true };
+try { if (localStorage.getItem('tutDone')) tut.active = false; } catch (e) {}
+const tutCur = () => tut.active ? TUT_STEPS[tut.step] : null;
+const tutVisible = () => { const s = tutCur(); return s && (!s.when || s.when()) ? s : null; };
+function tutAdvance() {
+  if (++tut.step >= TUT_STEPS.length) {
+    tut.active = false;
+    try { localStorage.setItem('tutDone', '1'); } catch (e) {}
+  }
+}
+function tutEvent(name) { const s = tutVisible(); if (s && s.on === name) tutAdvance(); }
+function tutSkip() { tut.step = TUT_STEPS.length - 1; tutAdvance(); render(); }
+
 // ===================== Spielzustand =====================
 let G;
 function newGame() {
@@ -260,12 +303,13 @@ function rollDice(initial) {
 
 function onRoll() {
   if (G.phase !== 'play') return;
-  if (!G.rolled) { rollDice(true); G.rolled = true; }
+  if (!G.rolled) { rollDice(true); G.rolled = true; tutEvent('roll'); }
   else {
     if (G.rerollsLeft <= 0 || G.dice.every(d => d.held)) return;
     G.rerollsLeft--; G.rerollsUsed++;
     activeCharms().filter(c => c.id === 'gambler').forEach(c => c.n++);
     rollDice(false);
+    tutEvent('reroll');
   }
   render();
 }
@@ -370,6 +414,7 @@ function chooseCat(id) {
   G.used.add(id);
   G.throwsLeft--;
   G.last = { name: cat.name, ...r };
+  tutEvent('score');
   if (G.score >= G.target) return winRound();
   if (G.throwsLeft <= 0) { G.phase = 'over'; return render(); }
   newThrow();
@@ -554,6 +599,17 @@ function renderOverlay() {
   return '';
 }
 
+function renderTut() {
+  const s = tutVisible();
+  if (!s) return '';
+  return `<div class="tut">
+    <div class="txt"><div class="small">Tutorial ${tut.step + 1}/${TUT_STEPS.length}</div>${s.text}</div>
+    <div class="btns">
+      ${s.next ? '<button class="primary" data-act="tutNext">Weiter</button>' : ''}
+      <button class="skip" data-act="tutSkip">Überspringen</button>
+    </div></div>`;
+}
+
 function render() {
   const upper = Math.min(G.upperSum, UPPER_BONUS_AT);
   document.getElementById('root').innerHTML = `
@@ -569,15 +625,19 @@ function render() {
         <div class="boss ${G.round === 3 ? 'active' : ''}">
           <b>${G.round === 3 ? 'Boss jetzt:' : 'Boss dieser Woche:'} ${G.boss.name}</b><br>${G.boss.desc}
         </div>
+        <p><button data-act="tutRestart">📖 Tutorial</button></p>
         <p class="small">Prototyp · Shift+M = +$20 (Test)</p>
       </div>
       <div class="center">
         ${renderCharms()}
+        ${renderTut()}
         ${G.phase === 'shop' ? renderShop() : renderPlay()}
       </div>
       <div class="panel">${renderBlock()}</div>
     </div>
     ${renderOverlay()}`;
+  const s = tutVisible();
+  if (s && s.hl) document.querySelector(s.hl)?.classList.add('tut-hl');
 }
 
 let toastTimer;
@@ -596,6 +656,8 @@ document.addEventListener('click', e => {
     roll: onRoll, hold: () => toggleHold(+v), cat: () => chooseCat(v), sell: () => sellCharm(+v),
     buy: () => buy(+v), pickDie: () => applyDie(+v), cancelPick: () => { G.shop.picking = null; render(); },
     shopReroll, next: nextRound, restart: newGame,
+    tutNext: () => { tutAdvance(); render(); }, tutSkip,
+    tutRestart: () => { tut = { step: 0, active: true }; render(); },
   };
   actions[el.dataset.act]?.();
 });
