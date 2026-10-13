@@ -35,7 +35,7 @@ h2{margin:0 0 .5rem;font-size:.875rem;text-transform:uppercase;letter-spacing:.0
 .center{display:flex;flex-direction:column;gap:.75rem;min-width:0}
 .playpanel{flex:1;display:flex;flex-direction:column;min-height:0}
 .charms{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.5rem;flex-shrink:0}
-.charm{background:#3b2d4f;border:1px solid #6b5591;border-radius:.6rem;padding:.5rem;font-size:.75rem;min-height:5.75rem;display:flex;flex-direction:column;gap:.25rem}
+.charm{background:linear-gradient(160deg,#4b3270,#2f1f47);border:1px solid #9b6ee0;border-radius:.6rem;padding:.5rem;font-size:.75rem;min-height:5.75rem;display:flex;flex-direction:column;gap:.25rem}
 .charm.empty{background:transparent;border:1px dashed var(--line);color:var(--muted);align-items:center;justify-content:center}
 .charm.disabled{opacity:.35;filter:grayscale(1)}
 .charm .name{font-weight:700;font-size:.82rem}
@@ -83,8 +83,26 @@ h2{margin:0 0 .5rem;font-size:.875rem;text-transform:uppercase;letter-spacing:.0
 .block .strike{color:var(--muted);font-weight:400}
 .shopgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(10rem,1fr));gap:.6rem}
 .offer{background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:.6rem;padding:.6rem;display:flex;flex-direction:column;gap:.4rem;font-size:.82rem}
-.offer.charm-o{border-color:#6b5591}
-.offer .name{font-weight:700}
+.offer .name{font-weight:700;font-size:.95rem}
+.offer .otype{font-size:.68rem;font-weight:800;text-transform:uppercase;letter-spacing:.06em;opacity:.85}
+.shopcols{display:grid;grid-template-columns:1fr 1fr;gap:.8rem}
+.shopsec{border-radius:.8rem;padding:.7rem}
+.sechead{display:flex;gap:.6rem;align-items:center;margin-bottom:.6rem}
+.sechead b{font-size:1.05rem}
+.secicon{font-size:1.9rem;line-height:1}
+/* Glücksbringer = lila, Items = blau */
+.charmsec{background:linear-gradient(160deg,rgba(130,80,210,.35),rgba(55,30,95,.4));border:2px solid #9b6ee0}
+.itemsec{background:linear-gradient(160deg,rgba(60,130,190,.3),rgba(18,48,70,.4));border:2px solid #4f95c8}
+.offer.o-charm{background:linear-gradient(160deg,#6a46a0,#3a2558);border:1px solid #c3a2ff;box-shadow:0 0 14px rgba(178,140,255,.3)}
+.offer.o-note{background:linear-gradient(#fff6d6,#eedc9c);color:#3a2f10;border:1px solid #c9b46a;
+  background-image:repeating-linear-gradient(transparent 0 1.15rem,rgba(80,110,180,.18) 1.15rem calc(1.15rem + 1px)),linear-gradient(#fff6d6,#eedc9c)}
+.offer.o-face{background:linear-gradient(160deg,#f7f3ea,#d9d0bb);color:#222;border:1px solid #b9b2a3}
+.offer.o-mat{border:1px solid rgba(255,255,255,.35)}
+.offer.m-gold{background:linear-gradient(135deg,#ffe58f,#c99312);color:#3a2a00}
+.offer.m-glass{background:linear-gradient(135deg,rgba(220,242,255,.95),rgba(110,170,230,.85));color:#0f2a40}
+.offer.m-fire{background:linear-gradient(135deg,#ffb36b,#d63d22);color:#fff}
+.offer.o-voucher{background:#1f4d33;border:2px dashed #7fe0a5}
+.charm .name{color:#e2d2ff}
 .offer.sold{opacity:.3}
 .offer button{margin-top:auto}
 .dicelist{display:flex;flex-direction:column;gap:.4rem;font-size:.82rem}
@@ -109,6 +127,7 @@ h2{margin:0 0 .5rem;font-size:.875rem;text-transform:uppercase;letter-spacing:.0
   .app{grid-template-columns:1fr;height:auto}
   .app>*{overflow:visible}
   .charms{grid-template-columns:repeat(auto-fill,minmax(7.5rem,1fr))}
+  .shopcols{grid-template-columns:1fr}
   .tray{flex:none}
 }
 </style>
@@ -215,14 +234,20 @@ function replaceLowest(d, val) {
   d.faces.forEach((f, i) => { if (f !== 'W' && (idx < 0 || f < d.faces[idx])) idx = i; });
   if (idx >= 0) d.faces[idx] = val;
 }
+const ITEM_TYPES = {
+  note:    { icon: '📝', label: 'Notizzettel' },
+  face:    { icon: '🎲', label: 'Würfel-Seite' },
+  mat:     { icon: '✨', label: 'Material' },
+  voucher: { icon: '🎟️', label: 'Gutschein' },
+};
 const ITEMS = [
-  { w: 5, gen: () => { const cat = pick(CATS); return { name: `Notizzettel: ${cat.name}`, desc: `${cat.name} +1 Level (+${cat.lvChips} Chips, +${cat.lvMult} Mult)`, price: 3, buy: () => G.levels[cat.id]++ }; } },
-  { w: 2, gen: () => ({ name: 'Glücks-Seite', desc: 'Die niedrigste Seite eines Würfels wird zur 6', price: 4, die: d => replaceLowest(d, 6) }) },
-  { w: 2, gen: () => ({ name: '7er-Seite', desc: 'Die niedrigste Seite eines Würfels wird zur 7', price: 5, die: d => replaceLowest(d, 7) }) },
-  { w: 1, gen: () => ({ name: 'Joker-Seite ★', desc: 'Die niedrigste Seite eines Würfels wird ★ (zählt als beste Zahl)', price: 8, die: d => replaceLowest(d, 'W') }) },
-  ...Object.entries(MATS).map(([k, m]) => ({ w: 1.5, gen: () => ({ name: `${m.name}würfel`, desc: `Ein Würfel wird zu ${m.name}: ${m.desc}`, price: k === 'glass' ? 6 : 5, die: d => d.mat = k }) })),
-  { w: 0.5, gen: () => ({ name: 'Gutschein: Nachwurf', desc: 'Permanent +1 Nachwurf pro Wurf', price: 10, buy: () => G.baseRerolls++ }) },
-  { w: 0.5, gen: () => ({ name: 'Gutschein: Wurf', desc: 'Permanent +1 Wurf pro Runde', price: 12, buy: () => G.baseThrows++ }) },
+  { type: 'note', w: 5, gen: () => { const cat = pick(CATS); return { name: cat.name, desc: `${cat.name} +1 Level (+${cat.lvChips} Chips, +${cat.lvMult} Mult)`, price: 3, buy: () => G.levels[cat.id]++ }; } },
+  { type: 'face', w: 2, gen: () => ({ name: 'Glücks-Seite', desc: 'Die niedrigste Seite eines Würfels wird zur 6', price: 4, die: d => replaceLowest(d, 6) }) },
+  { type: 'face', w: 2, gen: () => ({ name: '7er-Seite', desc: 'Die niedrigste Seite eines Würfels wird zur 7', price: 5, die: d => replaceLowest(d, 7) }) },
+  { type: 'face', w: 1, gen: () => ({ name: 'Joker-Seite ★', desc: 'Die niedrigste Seite eines Würfels wird ★ (zählt als beste Zahl)', price: 8, die: d => replaceLowest(d, 'W') }) },
+  ...Object.entries(MATS).map(([k, m]) => ({ type: 'mat', w: 1.5, gen: () => ({ name: `${m.name}würfel`, desc: `Ein Würfel wird zu ${m.name}: ${m.desc}`, price: k === 'glass' ? 6 : 5, mat: k, die: d => d.mat = k }) })),
+  { type: 'voucher', w: 0.5, gen: () => ({ name: 'Extra-Nachwurf', desc: 'Dauerhaft +1 Nachwurf pro Wurf', price: 10, buy: () => G.baseRerolls++ }) },
+  { type: 'voucher', w: 0.5, gen: () => ({ name: 'Extra-Wurf', desc: 'Dauerhaft +1 Wurf pro Runde', price: 12, buy: () => G.baseThrows++ }) },
 ];
 
 // ===================== Tutorial =====================
@@ -241,25 +266,50 @@ const TUT_STEPS = [
   { text: '<b>Wichtig:</b> Jede Kategorie darf nur <b>einmal pro Woche</b> benutzt werden (✓ = verbraucht). Heb dir starke Kategorien für schwere Runden auf! Schaffst du 63 Augen in Einser–Sechser, gibt es den <b>Oberen Bonus</b> (×2 Mult).',
     hl: '.block', next: true, when: () => G.phase === 'play' },
   { text: '<b>Rate bezahlt!</b> Du bekommst Geld: Grundbelohnung + $1 pro übrigem Wurf + Zinsen ($1 pro $5 gespart, max. $5). Sparen lohnt sich also!',
-    hl: '.money', next: true, when: () => G.phase === 'shop' && G.shop.picking === null },
-  { text: '<b>Shop:</b> <span style="color:#b9a3e6">Glücksbringer</span> wirken bei jedem Wurf (max. 5, von links nach rechts). <b>Items</b> leveln Kategorien oder bauen deine Würfel um, zum Beispiel neue Seiten oder Goldwürfel.',
-    hl: '.shopgrid', next: true, when: () => G.phase === 'shop' && G.shop.picking === null },
+    hl: '.shopreward', next: true, when: inShop },
+  { text: 'Willkommen im <b>Shop</b>! Es gibt zwei Arten von Verbesserungen, die du an der Farbe erkennst: <b style="color:#c9a6ff">🍀 Glücksbringer</b> (lila, links) und <b style="color:#8cc8f0">🧰 Items</b> (blau, rechts).',
+    hl: '.shopcols', next: true, when: inShop },
+  { text: '<b style="color:#c9a6ff">🍀 Glücksbringer</b> bleiben den <b>ganzen Run</b> und wirken bei <b>jedem Wurf</b>, zum Beispiel „+4 Mult für jede 1“. Du hast <b>5 Plätze</b> in der Leiste oben. Sie wirken von links nach rechts. Brauchst du Platz, verkaufst du einen für die Hälfte des Preises.',
+    hl: '.charmsec', next: true, when: inShop },
+  { text: '<b style="color:#8cc8f0">🧰 Items</b> wirken <b>einmal, sofort beim Kauf</b>. Es gibt vier Sorten:<br>📝 <b>Notizzettel</b> levelt eine Kategorie (mehr Chips und Mult)<br>🎲 <b>Würfel-Seite</b> ersetzt die niedrigste Seite eines Würfels, z. B. durch 6, 7 oder ★<br>✨ <b>Material</b> macht einen Würfel zu Gold, Glas oder Feuer<br>🎟️ <b>Gutschein</b> (selten) gibt dauerhaft mehr Würfe oder Nachwürfe',
+    hl: '.itemsec', next: true, when: inShop },
+  { text: 'Hier unten siehst du <b>alle Seiten deiner Würfel</b>. 🎲- und ✨-Items verändern einen Würfel dauerhaft: Nach dem Kauf wählst du aus, welcher es bekommt. So baust du dir mit der Zeit deine eigenen Würfel.',
+    hl: '.mydice', next: true, when: inShop },
+  { text: '<b>Neu mischen</b> zeigt neue Angebote (wird jedes Mal $1 teurer). Mit <b>Weiter</b> geht es in die nächste Runde. Probier ruhig etwas zu kaufen!',
+    hl: '.shopctrl', next: true, when: inShop },
   { text: '<b>Boss-Runde!</b> Jede Woche endet mit einem Boss, der eine Spezialregel hat. Sie steht links. Den Boss der Woche siehst du schon vorher, damit du planen kannst.',
     hl: '.boss', next: true, when: () => G.phase === 'play' && G.round === 3 },
   { text: 'Das war das Tutorial. Viel Glück beim Abbezahlen! 🎲 Du kannst es links jederzeit neu starten.',
     next: true, when: () => G.phase === 'play' },
 ];
-let tut = { step: 0, active: true };
+// Tipps erscheinen einmalig, sobald die Situation zum ersten Mal eintritt (nur solange das Tutorial läuft)
+const TUT_TIPS = [
+  { id: 'pickDie', text: '<b>Wähle einen Würfel</b>, der das Item bekommen soll. Du siehst alle Seiten jedes Würfels. Die <b>niedrigste</b> Seite wird ersetzt.',
+    hl: '.dicelist', next: true, when: () => G.phase === 'shop' && G.shop.picking !== null },
+  { id: 'charm', text: 'Dein neuer <b style="color:#c9a6ff">🍀 Glücksbringer</b> sitzt jetzt oben in der Leiste. Ab dem nächsten Wurf siehst du in der Rechnung, wann er auslöst.',
+    hl: '.charms', next: true, when: () => G.charms.length > 0 && (G.phase !== 'shop' || G.shop.picking === null) },
+  { id: 'note', text: '📝 Die Kategorie ist jetzt <b>Level 2</b>. Im Block siehst du ihre neuen Grundwerte (Chips × Mult).',
+    hl: '.block', next: true, when: () => Object.values(G.levels).some(l => l > 1) && (G.phase !== 'shop' || G.shop.picking === null) },
+];
+function inShop() { return G.phase === 'shop' && G.shop.picking === null; }
+const newTut = () => ({ step: 0, active: true, tipsDone: new Set() });
+let tut = newTut();
 try { if (localStorage.getItem('tutDone')) tut.active = false; } catch (e) {}
 const tutCur = () => tut.active ? TUT_STEPS[tut.step] : null;
-const tutVisible = () => { const s = tutCur(); return s && (!s.when || s.when()) ? s : null; };
+const tutVisible = () => {
+  const s = tutCur();
+  if (!s) return null;
+  if (!s.when || s.when()) return s;
+  return TUT_TIPS.find(t => !tut.tipsDone.has(t.id) && t.when()) || null;
+};
 function tutAdvance() {
   if (++tut.step >= TUT_STEPS.length) {
     tut.active = false;
     try { localStorage.setItem('tutDone', '1'); } catch (e) {}
   }
 }
-function tutEvent(name) { const s = tutVisible(); if (s && s.on === name) tutAdvance(); }
+function tutEvent(name) { const s = tutVisible(); if (s && s === tutCur() && s.on === name) tutAdvance(); }
+function tutNext() { const s = tutVisible(); if (s && s.id) tut.tipsDone.add(s.id); else tutAdvance(); render(); }
 function tutSkip() { tut.step = TUT_STEPS.length - 1; tutAdvance(); render(); }
 
 // ===================== Spielzustand =====================
@@ -542,7 +592,13 @@ function genOffers() {
   const owned = new Set(G.charms.map(c => c.id));
   const charms = shuffle(CHARMS.filter(c => !owned.has(c.id))).slice(0, 2)
     .map(c => ({ kind: 'charm', id: c.id, name: c.name, desc: c.desc(), price: c.price }));
-  const items = [0, 1].map(() => ({ kind: 'item', ...weightedPick(ITEMS).gen() }));
+  let picks = [weightedPick(ITEMS), weightedPick(ITEMS)];
+  // Im ersten Tutorial-Shop gibt es garantiert einen Notizzettel und ein Würfel-Item, damit man beides kennenlernt
+  if (tut.active && !G.tutShopSeen) {
+    G.tutShopSeen = true;
+    picks = [ITEMS.find(x => x.type === 'note'), pick(ITEMS.filter(x => x.type === 'face' || x.type === 'mat'))];
+  }
+  const items = picks.map(x => ({ kind: 'item', type: x.type, ...x.gen() }));
   G.shop.offers = [...charms, ...items];
 }
 
@@ -611,7 +667,7 @@ function renderCharms() {
     if (!inst) { slots.push('<div class="charm empty">leer</div>'); continue; }
     const def = CHARM_BY[inst.id];
     slots.push(`<div class="charm ${i === G.disabledCharm ? 'disabled' : ''}">
-      <div class="name">${def.name}</div><div>${def.desc(inst)}</div>
+      <div class="name">🍀 ${def.name}</div><div>${def.desc(inst)}</div>
       <button class="sell" data-act="sell" data-v="${i}">Verkaufen $${Math.max(1, Math.floor(def.price / 2))}</button></div>`);
   }
   return `<div class="charms">${slots.join('')}</div>`;
@@ -702,30 +758,46 @@ function renderPlay() {
     ${last}`;
 }
 
+function offerCard(o, i) {
+  const t = o.kind === 'charm' ? { icon: '🍀', label: 'Glücksbringer' } : ITEM_TYPES[o.type];
+  const cls = o.kind === 'charm' ? 'o-charm' : `o-${o.type} ${o.mat ? 'm-' + o.mat : ''}`;
+  return `<div class="offer ${cls} ${o.sold ? 'sold' : ''}">
+    <div class="otype">${t.icon} ${t.label}</div>
+    <div class="name">${o.name}</div><div class="odesc">${o.desc}</div>
+    <button data-act="buy" data-v="${i}" ${o.sold || G.money < o.price ? 'disabled' : ''}>${o.sold ? 'Gekauft' : `Kaufen $${o.price}`}</button>
+  </div>`;
+}
+
 function renderShop() {
   const s = G.shop;
-  const offers = s.offers.map((o, i) => `
-    <div class="offer ${o.kind === 'charm' ? 'charm-o' : ''} ${o.sold ? 'sold' : ''}">
-      <div class="small">${o.kind === 'charm' ? 'Glücksbringer' : 'Item'}</div>
-      <div class="name">${o.name}</div><div>${o.desc}</div>
-      <button data-act="buy" data-v="${i}" ${o.sold || G.money < o.price ? 'disabled' : ''}>${o.sold ? 'Gekauft' : `Kaufen $${o.price}`}</button>
-    </div>`).join('');
+  const cards = kind => s.offers.map((o, i) => o.kind === kind ? offerCard(o, i) : '').join('');
   return `
-    <div class="panel">
+    <div class="panel shopreward">
       <h2>Rate bezahlt! 🎉</h2>
       <div>+$${s.reward} Belohnung · +$${s.left} übrige Würfe · +$${s.interest} Zinsen</div>
     </div>
     <div class="panel">
       <h2>Shop</h2>
       ${s.picking !== null
-        ? `<div style="margin-bottom:8px"><b>${s.offers[s.picking].name}:</b> Welchen Würfel? <button data-act="cancelPick">Abbrechen</button></div>${renderDiceList(true)}`
-        : `<div class="shopgrid">${offers}</div>
-           <div class="controls">
+        ? `<div style="margin-bottom:.5rem"><b>${s.offers[s.picking].name}:</b> Welcher Würfel soll es bekommen? <button data-act="cancelPick">Abbrechen</button></div>${renderDiceList(true)}`
+        : `<div class="shopcols">
+             <section class="shopsec charmsec">
+               <div class="sechead"><span class="secicon">🍀</span><div><b>Glücksbringer</b>
+                 <div class="small">Bleiben dauerhaft · wirken bei jedem Wurf · max. ${MAX_CHARMS}</div></div></div>
+               <div class="shopgrid">${cards('charm')}</div>
+             </section>
+             <section class="shopsec itemsec">
+               <div class="sechead"><span class="secicon">🧰</span><div><b>Items</b>
+                 <div class="small">Einmalig · wirken sofort beim Kauf</div></div></div>
+               <div class="shopgrid">${cards('item')}</div>
+             </section>
+           </div>
+           <div class="controls shopctrl">
              <button data-act="shopReroll" ${G.money < s.rerollCost ? 'disabled' : ''}>Neu mischen $${s.rerollCost}</button>
              <button class="primary" data-act="next">Weiter →</button>
            </div>`}
     </div>
-    <div class="panel"><h2>Deine Würfel</h2>${renderDiceList(false)}</div>`;
+    <div class="panel mydice"><h2>🎲 Deine Würfel</h2>${renderDiceList(false)}</div>`;
 }
 
 function renderOverlay() {
@@ -742,7 +814,7 @@ function renderTut() {
   const s = tutVisible();
   if (!s) return '';
   return `<div class="tut">
-    <div class="txt"><div class="small">Tutorial ${tut.step + 1}/${TUT_STEPS.length}</div>${s.text}</div>
+    <div class="txt"><div class="small">${s.id ? '💡 Tipp' : `Tutorial ${tut.step + 1}/${TUT_STEPS.length}`}</div>${s.text}</div>
     <div class="btns">
       ${s.next ? '<button class="primary" data-act="tutNext">Weiter</button>' : ''}
       <button class="skip" data-act="tutSkip">Überspringen</button>
@@ -804,8 +876,8 @@ document.addEventListener('click', e => {
     roll: onRoll, hold: () => toggleHold(+v), cat: () => chooseCat(v), sell: () => sellCharm(+v),
     buy: () => buy(+v), pickDie: () => applyDie(+v), cancelPick: () => { G.shop.picking = null; render(); },
     shopReroll, next: nextRound, restart: newGame,
-    tutNext: () => { tutAdvance(); render(); }, tutSkip,
-    tutRestart: () => { tut = { step: 0, active: true }; render(); },
+    tutNext, tutSkip,
+    tutRestart: () => { tut = newTut(); render(); },
     fullscreen: () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.(),
     mute: () => { muted = !muted; try { localStorage.setItem('muted', muted ? '1' : '0'); } catch (e) {} render(); },
   };
