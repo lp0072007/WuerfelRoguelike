@@ -14,6 +14,23 @@ jede Woche eine immer höhere Rate abbezahlen.
   dann Ergebnis in eine Kategorie eintragen.
 - Erreichst du das Rundenziel → Belohnung + Shop. Würfe aufgebraucht ohne Ziel → Run vorbei.
 
+## Run-Ende & Spielmodi
+- Ein Run hat (je nach Modus) **4 Wochen**. Der Boss der letzten Woche ist immer der **Finalboss „Der Casinobesitzer“**:
+  Rate ×2 und nur 1 Nachwurf. Wer ihn schlägt, hat den Run geschafft.
+- Modi schalten sich nacheinander frei (Sieg im vorherigen Modus):
+
+| # | Modus | Regeln |
+|---|---|---|
+| 1 | Normaler Run | 4 Wochen, 4 Würfe, 2 Nachwürfe, $4 |
+| 2 | Sparkurs | nur 3 Würfe pro Runde |
+| 3 | Hochstapler | Raten ×1,5, Start mit $8 |
+| 4 | Chaos-Würfel | zufällige Würfel (1–7, selten ★), 2 Materialien, 1 Glücksbringer, Raten ×1,2 |
+| 5 | Marathon | 8 Wochen |
+| 6 | Hardcore | 3 Würfe, 1 Nachwurf, Raten ×1,5 |
+
+- Bot-Test Normaler Run (simpler Bot, ~14.000 Runs): 12 % gewonnen, 17 % am Finalboss gescheitert,
+  28 % schon am ersten Boss. Menschen spielen deutlich besser – trotzdem Woche 1 im Auge behalten.
+
 ## Der eigene Kniff: Der Block
 - **Jede Kategorie darf pro Woche nur einmal benutzt werden.** Danach wird der Block zurückgesetzt.
 - 13 Kategorien, max. 12 Würfe pro Woche → man muss planen (Full House jetzt oder für den Boss aufheben?).

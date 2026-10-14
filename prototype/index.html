@@ -169,6 +169,27 @@ h2{margin:0 0 .5rem;font-size:.875rem;text-transform:uppercase;letter-spacing:.0
 .seg{display:flex;gap:.3rem}
 .set-row input[type=range]{flex:1;accent-color:var(--accent)}
 .vol{min-width:3rem;text-align:right}
+/* Modusauswahl */
+.modes{width:min(52rem,94vw)}
+.mode-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(7.5rem,1fr));gap:.8rem;width:100%}
+.mode-card{position:relative;display:flex;flex-direction:column;align-items:center;gap:.4rem;padding:.8rem .5rem;border-radius:.8rem;
+  background:linear-gradient(170deg,#2e5e4c,#173a2d);border:3px solid #4f8a72;box-shadow:0 5px 0 #0e2a20;transition:transform .1s}
+.mode-card:hover{transform:translateY(-3px)}
+.mode-card.sel{border-color:var(--accent);background:linear-gradient(170deg,#5e4a1c,#2e2410);box-shadow:0 5px 0 #4a3a10,0 0 18px rgba(242,193,78,.4)}
+.mode-card.locked{filter:grayscale(.9) brightness(.6)}
+.mode-card.locked.sel{filter:grayscale(.6) brightness(.8)}
+.mode-art{width:3.6rem;height:3.6rem}
+.mode-name{font-weight:900;font-size:.9rem;text-transform:uppercase;letter-spacing:.04em}
+.mode-num{position:absolute;top:.3rem;left:.5rem;font-size:.7rem;font-weight:800;color:var(--muted)}
+.mode-done{position:absolute;top:.2rem;right:.35rem}
+.mode-detail{width:100%;min-height:8.5rem;margin-top:.4rem;padding:.9rem 1.2rem;border-radius:.8rem;background:rgba(0,0,0,.35);border:1px solid var(--line);text-align:left}
+.mode-title{margin:0 0 .4rem;font-size:1.3rem;text-transform:none;letter-spacing:0;color:var(--text)}
+.mode-detail ul{margin:.2rem 0 .6rem;padding-left:1.2rem;line-height:1.6}
+.menu-btns.row{flex-direction:row;justify-content:center;width:auto}
+.mbtn:disabled{opacity:.4;transform:none}
+.unlock{display:flex;align-items:center;gap:.7rem;margin:.8rem auto 0;padding:.6rem .9rem;border-radius:.7rem;text-align:left;width:fit-content;
+  background:rgba(242,193,78,.15);border:2px solid var(--accent);animation:pulseUnlock 1.2s ease-in-out infinite alternate}
+@keyframes pulseUnlock{to{box-shadow:0 0 18px rgba(242,193,78,.6)}}
 /* Lexikon */
 .overlay .lexpanel{max-width:58rem;width:100%;max-height:90vh;overflow:auto;text-align:left;padding:1rem 1.2rem}
 .lexhead{display:flex;justify-content:space-between;align-items:center}
@@ -314,6 +335,41 @@ const BOSSES = [
   { id: 'thief',   name: 'Der Dieb',              desc: 'Ein zufälliger Glücksbringer ist diese Runde deaktiviert' },
   { id: 'tax',     name: 'Der Steuereintreiber',  desc: '1 Wurf weniger in dieser Runde' },
 ];
+// Am Ende jedes Runs: kombiniert eine höhere Rate mit dem Geizhals-Effekt
+const FINAL_BOSS = { id: 'final', name: 'Der Casinobesitzer', desc: 'Finalboss! Rate doppelt so hoch und nur 1 Nachwurf pro Wurf',
+  effects: ['miser'], targetMult: 2 };
+
+// ===================== Spielmodi =====================
+// req = welcher Modus vorher gewonnen werden muss
+const MODES = [
+  { id: 'normal',   name: 'Normaler Run', art: 'die-plain', weeks: 4, throws: 4, rerolls: 2, money: 4, targetMult: 1,
+    rules: ['4 Wochen, am Ende der Finalboss', '4 Würfe, 2 Nachwürfe', 'Start mit $4'] },
+  { id: 'sparkurs', name: 'Sparkurs',     art: 'piggy',     weeks: 4, throws: 3, rerolls: 2, money: 4, targetMult: 1, req: 'normal',
+    rules: ['Nur <b>3 Würfe</b> pro Runde', 'Jeder Wurf muss sitzen'] },
+  { id: 'hoch',     name: 'Hochstapler',  art: 'ic-trophy', weeks: 4, throws: 4, rerolls: 2, money: 8, targetMult: 1.5, req: 'sparkurs',
+    rules: ['Alle Raten <b>×1,5</b>', 'Dafür Start mit <b>$8</b>'] },
+  { id: 'chaos',    name: 'Chaos-Würfel', art: 'faceW',     weeks: 4, throws: 4, rerolls: 2, money: 6, targetMult: 1.2, req: 'hoch',
+    rules: ['Start mit <b>verrückten Zufallswürfeln</b>', '1 zufälliger Glücksbringer', 'Raten ×1,2'], chaos: true },
+  { id: 'marathon', name: 'Marathon',     art: 'road',      weeks: 8, throws: 4, rerolls: 2, money: 4, targetMult: 1, req: 'chaos',
+    rules: ['<b>8 Wochen</b> statt 4', 'Hier zählt dein Build'] },
+  { id: 'hardcore', name: 'Hardcore',     art: 'ic-devil',  weeks: 4, throws: 3, rerolls: 1, money: 4, targetMult: 1.5, req: 'marathon',
+    rules: ['3 Würfe, <b>1 Nachwurf</b>', 'Alle Raten ×1,5', 'Nur für Profis'] },
+];
+const MODE_BY = Object.fromEntries(MODES.map(m => [m.id, m]));
+const progress = Object.assign({ wins: {}, best: {} },
+  (() => { try { return JSON.parse(localStorage.getItem('progress')) || {}; } catch (e) { return {}; } })());
+const saveProgress = () => { try { localStorage.setItem('progress', JSON.stringify(progress)); } catch (e) {} };
+const isUnlocked = m => !m.req || (progress.wins[m.req] || 0) > 0;
+// Fortschritt als Zahl, damit "bestes Ergebnis" vergleichbar ist (Woche 2, Boss = 2*3+... )
+const stageOf = (week, round) => (week - 1) * 3 + round;
+function recordResult(won) {
+  const id = G.mode.id, before = MODES.filter(isUnlocked).map(m => m.id);
+  if (won) progress.wins[id] = (progress.wins[id] || 0) + 1;
+  progress.best[id] = Math.max(progress.best[id] || 0, won ? 999 : stageOf(G.week, G.round));
+  saveProgress();
+  G.newlyUnlocked = MODES.filter(m => isUnlocked(m) && !before.includes(m.id));
+}
+const pickBoss = () => G.week === G.weeks ? FINAL_BOSS : pick(BOSSES);
 
 // ===================== Materialien =====================
 const MATS = {
@@ -577,7 +633,7 @@ const art = key => artCache[key] || (artCache[key] = (ART[key] || ART.clover)().
 // Jeder Schritt: text, hl = hervorgehobenes Element, on = Aktion, die weiterschaltet,
 // next = "Weiter"-Knopf, when = Schritt wird erst angezeigt, wenn die Bedingung stimmt.
 const TUT_STEPS = [
-  { text: '<b>Willkommen!</b> Du schuldest dem Würfel-Casino Geld. Jede Runde musst du eine <b>Rate</b> abbezahlen: Jeder Wurf macht Schaden an der <b style="color:#ff7a6b">roten Leiste</b>. Ist sie leer, ist die Rate bezahlt. Schaffst du das nicht, ist der Run vorbei. Ein Run hat 8 Wochen mit je 3 Runden.',
+  { text: '<b>Willkommen!</b> Du schuldest dem Würfel-Casino Geld. Jede Runde musst du eine <b>Rate</b> abbezahlen: Jeder Wurf macht Schaden an der <b style="color:#ff7a6b">roten Leiste</b>. Ist sie leer, ist die Rate bezahlt. Schaffst du das nicht, ist der Run vorbei. Ein Run hat 4 Wochen mit je 3 Runden, am Ende wartet der <b>Casinobesitzer</b> als Finalboss.',
     hl: '.scorebox', next: true },
   { text: 'Drück <b>Würfeln</b> (oder die Leertaste).', hl: '[data-act=roll]', on: 'roll' },
   { text: 'Klick Würfel an (oder Taste 1–5), um sie zu <b>halten</b>: Sie wandern in den <b>Halteplatz</b>. Nochmal klicken legt sie zurück. Dann <b>Nachwürfeln</b>: Nur die Würfel auf dem Tisch werden neu geworfen. Das geht 2× pro Wurf.',
@@ -642,24 +698,32 @@ function tutSkip() { tut.step = TUT_STEPS.length - 1; tutAdvance(); render(); }
 
 // ===================== Spielzustand =====================
 let G;
-function newGame() {
+function newGame(modeId = 'normal') {
+  const mode = MODE_BY[modeId];
   G = {
-    week: 1, round: 1, money: 4, score: 0, target: 0,
-    baseThrows: 4, baseRerolls: 2, throwsLeft: 0, throwsThisRound: 0, rerollsLeft: 0, rerollsUsed: 0,
+    mode, weeks: mode.weeks, week: 1, round: 1, money: mode.money, score: 0, target: 0, stats: { bestHit: 0 },
+    baseThrows: mode.throws, baseRerolls: mode.rerolls, throwsLeft: 0, throwsThisRound: 0, rerollsLeft: 0, rerollsUsed: 0,
     rolled: false, used: new Set(), levels: Object.fromEntries(CATS.map(c => [c.id, 1])),
     charms: [], dice: Array.from({ length: 5 }, () => ({ faces: [1, 2, 3, 4, 5, 6], mat: null, value: null, held: false })),
-    boss: pick(BOSSES), upperSum: 0, upperBonus: false, phase: 'play', last: null, shop: null,
+    boss: null, upperSum: 0, upperBonus: false, phase: 'play', last: null, shop: null,
     guardDie: -1, guardSet: false, disabledCharm: -1, firstRoll: true, rolling: new Set(),
     animating: false, rollSeq: 0, holdOrder: [],
   };
+  G.boss = pickBoss();
+  if (mode.chaos) {
+    // Chaos: jeder Würfel bekommt zufällige Seiten (1–7, selten ★), zwei bekommen ein Material
+    G.dice.forEach(d => { d.faces = Array.from({ length: 6 }, () => Math.random() < 0.08 ? 'W' : 1 + rnd(7)); });
+    shuffle([0, 1, 2, 3, 4]).slice(0, 2).forEach(i => G.dice[i].mat = pick(Object.keys(MATS)));
+    G.charms.push({ id: pick(CHARMS).id, n: 0 });
+  }
   startRound();
 }
-const bossIs = id => G.round === 3 && G.boss.id === id;
+const bossIs = id => G.round === 3 && (G.boss.id === id || (G.boss.effects || []).includes(id));
 const activeCharms = () => G.charms.filter((_, i) => i !== G.disabledCharm);
 const has = id => activeCharms().some(c => c.id === id);
 
 function startRound() {
-  G.target = Math.round(WEEK_BASE[G.week - 1] * ROUND_FACTOR[G.round - 1]);
+  G.target = Math.round(WEEK_BASE[G.week - 1] * ROUND_FACTOR[G.round - 1] * G.mode.targetMult * (G.round === 3 && G.boss.targetMult || 1));
   G.score = 0;
   G.throwsThisRound = G.baseThrows - (bossIs('tax') ? 1 : 0);
   G.throwsLeft = G.throwsThisRound;
@@ -910,11 +974,12 @@ function chooseCat(id) {
   G.used.add(id);
   G.throwsLeft--;
   G.last = { name: cat.name, ...r };
+  G.stats.bestHit = Math.max(G.stats.bestHit, r.total);
   tutEvent('score');
   // Erst die Wertungs-Animation abspielen, danach geht das Spiel weiter
   playScoreAnim(cat, r, prevScore, () => {
     if (G.score >= G.target) return winRound();
-    if (G.throwsLeft <= 0) { G.phase = 'over'; return render(); }
+    if (G.throwsLeft <= 0) { G.phase = 'over'; recordResult(false); return render(); }
     newThrow();
     render();
   });
@@ -952,7 +1017,8 @@ function playScoreAnim(cat, r, prevScore, after) {
   };
   sc.skip = finish;
   G.scoring = sc;
-  if (REDUCED_MOTION || S === 0) return finish();
+  const ctrl = document.querySelector('.playpanel .controls');
+  if (REDUCED_MOTION || S === 0 || !ctrl) return finish();
 
   // Wertungs-Schild: Kategorie + Chips × Mult
   const pop = document.createElement('div');
@@ -960,7 +1026,7 @@ function playScoreAnim(cat, r, prevScore, after) {
   pop.innerHTML = `<div class="sp-name">${cat.name}</div>` + (r.valid
     ? `<div class="sp-calc"><span class="sp-chips">${fmt(r.base.chips)}</span><span class="sp-x">×</span><span class="sp-mult">${fmtM(r.base.mult)}</span></div>`
     : '<div class="sp-calc">Gestrichen</div>');
-  document.querySelector('.playpanel .controls').appendChild(pop);
+  ctrl.appendChild(pop);
   pop.animate([{ transform: 'translate(-50%,-50%) scale(.4)', opacity: 0 }, { transform: 'translate(-50%,-50%) scale(1)', opacity: 1 }],
     { duration: 240, easing: 'cubic-bezier(.2,.9,.3,1.4)' });
   clack(0.3, 700);
@@ -1061,7 +1127,7 @@ function winRound() {
   const left = G.throwsLeft;
   const interest = Math.min(has('interest') ? 10 : 5, Math.floor(G.money / 5));
   G.money += reward + left + interest;
-  if (G.week === WEEK_BASE.length && G.round === 3) { G.phase = 'win'; return render(); }
+  if (G.week === G.weeks && G.round === 3) { G.phase = 'win'; recordResult(true); return render(); }
   G.disabledCharm = -1;
   G.shop = { reward, left, interest, rerollCost: 2, picking: null, offers: [] };
   genOffers();
@@ -1170,7 +1236,7 @@ function sellCharm(i) {
 
 function nextRound() {
   if (G.round === 3) {
-    G.week++; G.round = 1; G.used.clear(); G.upperSum = 0; G.upperBonus = false; G.boss = pick(BOSSES);
+    G.week++; G.round = 1; G.used.clear(); G.upperSum = 0; G.upperBonus = false; G.boss = pickBoss();
   } else G.round++;
   G.shop = null;
   startRound();
@@ -1422,7 +1488,7 @@ function renderLexicon() {
       <table class="lex-table"><tr><th>Kategorie</th><th>Bedingung</th><th>Chips × Mult</th><th>pro Level</th></tr>
         ${CATS.map(c => `<tr><td>${c.name} <span class="lv">Lv.${G.levels[c.id]}</span></td><td class="small">${CAT_RULES[c.id] || `nur die ${c.n}er zählen`}</td>
           <td>${c.chips} × ${c.mult}</td><td class="small">+${c.lvChips} / +${c.lvMult}</td></tr>`).join('')}</table>
-      <h3>:devil: Bosse</h3><div class="lex-list">${BOSSES.map(b => `<div class="lex-item ${b.id === G.boss.id ? 'owned' : ''}"><div class="lex-art boss-icon">:devil:</div>
+      <h3>:devil: Bosse</h3><div class="lex-list">${[...BOSSES, FINAL_BOSS].map(b => `<div class="lex-item ${b.id === G.boss.id ? 'owned' : ''}"><div class="lex-art boss-icon">:devil:</div>
         <div><div class="lex-name">${b.name} ${b.id === G.boss.id ? '<span class="lex-tag">diese Woche</span>' : ''}</div><div class="lex-desc">${b.desc}</div></div></div>`).join('')}</div>`;
   }
   return `<div class="overlay" data-act="lexClose"><div class="panel lexpanel" data-act="noop">
@@ -1437,7 +1503,8 @@ const CAT_RULES = {
 
 // ===================== Hauptmenü =====================
 const GAME_TITLE = 'KNIFFEL'; // Platzhalter-Name – einfach hier ändern (A–Z, Leerzeichen)
-let screen = 'menu';          // 'menu' | 'settings' | 'quit' | 'game'
+let screen = 'menu';          // 'menu' | 'modes' | 'settings' | 'quit' | 'game'
+let selMode = 'normal';
 
 // Pixel-Schrift 5×7 (X = Pixel), Zeilen mit / getrennt
 const FONT = {
@@ -1494,6 +1561,30 @@ function renderMenu() {
       <button class="mbtn" data-act="menuBack">Zurück</button>
     </div></div>`;
   }
+  if (screen === 'modes') {
+    const m = MODE_BY[selMode], open = isUnlocked(m);
+    const best = progress.best[m.id], wins = progress.wins[m.id] || 0;
+    const bestTxt = wins ? `${wins}× geschafft` : best ? `Bis Woche ${Math.ceil(best / 3)} gekommen` : 'Noch nicht gespielt';
+    return `<div class="menu"><div class="menu-inner modes">
+      <h1 class="menu-h">Modus wählen</h1>
+      <div class="mode-grid">${MODES.map((x, i) => `
+        <button class="mode-card ${x.id === selMode ? 'sel' : ''} ${isUnlocked(x) ? '' : 'locked'}" data-act="pickMode" data-v="${x.id}">
+          <div class="mode-art">${isUnlocked(x) ? art(x.art) : art('ic-lock')}</div>
+          <div class="mode-name">${isUnlocked(x) ? x.name : '???'}</div>
+          ${progress.wins[x.id] ? '<div class="mode-done">:check:</div>' : ''}
+          <div class="mode-num">${i + 1}</div>
+        </button>`).join('')}
+      </div>
+      <div class="mode-detail">
+        ${open ? `<h2 class="mode-title">${m.name}</h2><ul>${m.rules.map(r => `<li>${r}</li>`).join('')}</ul><div class="small">${bestTxt}</div>`
+               : `<h2 class="mode-title">:lock: Gesperrt</h2><p>Gewinne zuerst <b>${MODE_BY[m.req].name}</b>, um diesen Modus freizuschalten.</p>`}
+      </div>
+      <div class="menu-btns row">
+        <button class="mbtn" data-act="menuBack">Zurück</button>
+        <button class="mbtn play" data-act="startMode" ${open ? '' : 'disabled'}>Los geht's</button>
+      </div>
+    </div></div>`;
+  }
   if (screen === 'quit') {
     return `<div class="menu"><div class="menu-inner">
       <div class="title small-title">${pixelTitle('DANKE')}</div>
@@ -1518,10 +1609,12 @@ function goScreen(s) { screen = s; lexTab = null; render(); clack(0.25, 1400); }
 
 function renderOverlay() {
   if (G.phase === 'over') return `<div class="overlay"><div class="panel">
-    <h1>Pleite! :money:</h1><p>Das Casino hat dich in Woche ${G.week}, ${ROUND_NAMES[G.round - 1]} erwischt.</p>
-    <p>${fmt(G.score)} / ${fmt(G.target)} Punkte</p><button class="primary" data-act="restart">Neuer Run</button> <button data-act="toMenu">Hauptmenü</button></div></div>`;
+    <h1>Pleite! :money:</h1><p>Das Casino hat dich in <b>Woche ${G.week} von ${G.weeks}</b>, ${G.round === 3 ? G.boss.name : ROUND_NAMES[G.round - 1]} erwischt.</p>
+    <p>${fmt(G.score)} / ${fmt(G.target)} Punkte · Bester Treffer: ${fmt(G.stats.bestHit)}</p><button class="primary" data-act="restart">Neuer Run</button> <button data-act="toMenu">Hauptmenü</button></div></div>`;
   if (G.phase === 'win') return `<div class="overlay"><div class="panel">
-    <h1>Schulden getilgt! :trophy:</h1><p>Du hast alle ${WEEK_BASE.length} Wochen überlebt.</p>
+    <h1>Run geschafft! :trophy:</h1><p><b>${G.mode.name}</b>: Du hast alle ${G.weeks} Wochen und den Casinobesitzer besiegt.</p>
+    <p>Bester Treffer: ${fmt(G.stats.bestHit)} · Glücksbringer: ${G.charms.length}</p>
+    ${(G.newlyUnlocked || []).map(m => `<div class="unlock"><div class="lex-art">${art(m.art)}</div><div><div class="small">Neuer Modus freigeschaltet!</div><b>${m.name}</b></div></div>`).join('')}
     <button class="primary" data-act="restart">Neuer Run</button> <button data-act="toMenu">Hauptmenü</button></div></div>`;
   return '';
 }
@@ -1583,7 +1676,8 @@ function render() {
     <div class="app">
       <div class="panel">
         <h2>Lage</h2>
-        <div class="stat"><span>Woche</span><b>${G.week} / ${WEEK_BASE.length}</b></div>
+        <div class="stat"><span>Modus</span><b>${G.mode.name}</b></div>
+        <div class="stat"><span>Woche</span><b>${G.week} / ${G.weeks}</b></div>
         <div class="stat"><span>Runde</span><b>${ROUND_NAMES[G.round - 1]}</b></div>
         <div class="stat"><span>Geld</span><b class="money">$${G.money}</b></div>
         <div class="stat"><span>Würfe übrig</span><b>${G.throwsLeft}</b></div>
@@ -1636,7 +1730,7 @@ document.addEventListener('click', e => {
     roll: onRoll, hold: () => toggleHold(+v), cat: () => chooseCat(v), sell: () => sellCharm(+v),
     buy: () => buy(+v), pickDie: () => applyDie(+v), cancelPick: () => { G.shop.picking = null; render(); },
     take: () => takeFromPack(+v), skipPack: () => { G.shop.pack = null; render(); },
-    shopReroll, next: nextRound, restart: () => { newGame(); G.started = true; render(); },
+    shopReroll, next: nextRound, restart: () => { newGame(G.mode.id); G.started = true; render(); },
     tutNext, tutSkip,
     tutRestart: () => { tut = newTut(); render(); },
     fullscreen: () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.(),
@@ -1644,7 +1738,9 @@ document.addEventListener('click', e => {
     mute: () => { settings.sound = !settings.sound; saveSettings(); render(); },
     // Hauptmenü
     toMenu: () => goScreen('menu'),
-    menuPlay: () => { if (runActive()) newGame(); G.started = true; goScreen('game'); },
+    menuPlay: () => goScreen('modes'),
+    pickMode: () => { selMode = v; render(); clack(0.25, 1600); },
+    startMode: () => { if (!isUnlocked(MODE_BY[selMode])) return; newGame(selMode); G.started = true; goScreen('game'); },
     menuContinue: () => goScreen('game'),
     menuSettings: () => goScreen('settings'),
     menuBack: () => goScreen('menu'),
@@ -1672,6 +1768,7 @@ document.addEventListener('keydown', e => {
   if (e.code === 'Space') { e.preventDefault(); onRoll(); }
   else if (/^Digit[1-5]$/.test(e.code)) toggleHold(+e.code.slice(5) - 1);
   else if (e.code === 'KeyM' && e.shiftKey) { G.money += 20; render(); }
+  else if (e.code === 'KeyU' && e.shiftKey) { MODES.forEach(m => progress.wins[m.id] = progress.wins[m.id] || 1); saveProgress(); toast('Test: alle Modi freigeschaltet'); }
 });
 
 // Lautstärke-Regler: live speichern, ohne neu zu zeichnen
