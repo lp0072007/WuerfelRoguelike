@@ -6,7 +6,7 @@
 <title>Würfel-Roguelike – Prototyp</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;500;600;700&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
 :root{
   --felt:#11402f;--felt2:#0a281e;--line:#2c5345;--text:#eef4f0;
@@ -17,7 +17,7 @@
 /* Alles in rem: Die Grundschrift wächst mit dem Fenster, damit wächst die ganze Oberfläche */
 html{font-size:clamp(12px,min(1.05vw,1.9vh),22px)}
 *{box-sizing:border-box}
-body{margin:0;color:var(--text);font-family:"Pixelify Sans",ui-monospace,monospace;letter-spacing:.02em;
+body{margin:0;color:var(--text);font-family:"Nunito",system-ui,"Segoe UI",sans-serif;font-weight:500;
   background:radial-gradient(circle at 50% 25%,var(--felt),var(--felt2) 75%) fixed}
 button{font:inherit;font-weight:600;cursor:pointer;border:2px solid #4f8a72;border-radius:.5rem;padding:.45rem .9rem;background:#2e5e4c;color:var(--text);box-shadow:0 3px 0 #173a2d;transition:transform .06s,box-shadow .06s}
 button:active:not(:disabled){transform:translateY(2px);box-shadow:0 1px 0 #173a2d}
@@ -297,6 +297,7 @@ h2{margin:0 0 .5rem;font-size:.875rem;text-transform:uppercase;letter-spacing:.0
 .enemy-art{width:3.6rem;height:3.6rem;flex-shrink:0;padding:.25rem;border-radius:.5rem;background:radial-gradient(circle,rgba(255,255,255,.15),rgba(0,0,0,.35) 75%);border:2px solid var(--line)}
 .enemy.is-boss .enemy-art{border-color:var(--mult);box-shadow:0 0 14px rgba(239,91,79,.45)}
 .enemy-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:.3rem}
+.enemy-main .bar.hp{flex:none;width:100%;height:1.4rem;border-radius:.6rem}
 .enemy-top{display:flex;justify-content:space-between;align-items:baseline;gap:.6rem}
 .enemy-name{font-size:1.15rem}
 .enemy.is-boss .enemy-name{color:#ff8a7a}
@@ -332,6 +333,10 @@ h2{margin:0 0 .5rem;font-size:.875rem;text-transform:uppercase;letter-spacing:.0
 .lastline{margin-top:.6rem;text-align:center;font-size:.85rem;color:var(--muted);cursor:help}
 .lastline b{color:var(--text)}
 .tip-log{margin:.3rem 0 0;padding-left:1rem;font-size:.8rem;color:#c9d6cf}
+/* Pixel-Schrift nur dort, wo sie wirkt: Überschriften, Zahlen, Namen, Knöpfe */
+h1,h2,h3,button,.mbtn,.menu-h,.menu-sub,.enemy-name,.enemy-hp,.hs b,.hs-l,.card-label,.card-name,.mode-name,.mode-title,
+.scorepop,.dmg,.float,.stamp,.block .val,.block .lv,.lv,.tip-title,.tip-type,.lex-name,.charm .name,.sechead b,.tb-mode,.holdlabel,
+.facechip,.mode-num,.lastline b,.sp-total{font-family:"Pixelify Sans",ui-monospace,monospace;letter-spacing:.02em}
 #toast{position:fixed;left:50%;top:1rem;transform:translateX(-50%);background:#000c;padding:.6rem 1rem;border-radius:.5rem;opacity:0;transition:opacity .3s;pointer-events:none;z-index:20}
 #toast.show{opacity:1}
 /* Schmale Fenster / Handy: alles untereinander, Seite darf scrollen */
@@ -632,8 +637,8 @@ const ART = {
     { g: '#6f7a72', G: '#9aa59d', d: '#3c443e' }),
   eye: centered(['....kk....', '..kkwwkk..', '.kwwggwwk.', 'kwwgkkgwwk', 'kwwgkkgwwk', '.kwwggwwk.', '..kkwwkk..', '....kk....'],
     { k: '#1d2b1d', w: '#f4f4e8', g: '#4fbf4a' }),
-  bag: centered(['..kk..kk..', '...kkkk...', '...kyyk...', '..kyyyyk..', '.kyydddyk.', 'kyyydyyyyk', 'kyyyddyyyk', 'kyyyyydyyk', '.kyddddyk.', '..kkkkkk..'],
-    { k: '#3a2606', y: '#d9a441', d: '#6b4a10' }),
+  bag: centered(['...dd..dd...', '....dYYd....', '....dyyd....', '...bbbbbb...', '..dyyykyyd..', '.dYyykkkyyd.', '.dYyykyyyyd.', 'dYyyykkkyyyd', 'dyyyyyykyyyd', 'dyyyykkkyyyd', 'dyyyyykyyyyd', '.dyyyyyyyyd.', '..dddddddd..'],
+    { y: '#e0aa45', Y: '#f6d88a', d: '#5a3a0a', k: '#7a4508', b: '#b8432f' }),
   stairs: centered(['........kk', '........ww', '......kkww', '......wwww', '....kkwwww', '....wwwwww', '..kkwwwwww', '..wwwwwwww', 'kkwwwwwwww', 'wwwwwwwwww'],
     { k: '#6b4426', w: '#c8a07a' }),
   house: centered(['....rr....', '...rrrr...', '..rrrrrr..', '.rrrrrrrr.', 'rrrrrrrrrr', '.wwwwwwww.', '.wwbbwddw.', '.wwbbwddw.', '.wwwwwddw.', '.kkkkkkkk.'],
