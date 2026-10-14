@@ -6,7 +6,7 @@
 <title>Würfel-Roguelike – Prototyp</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;500;600;700&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800;900&display=swap" rel="stylesheet">
 <style>
 :root{
   --felt:#11402f;--felt2:#0a281e;--line:#2c5345;--text:#eef4f0;
@@ -339,10 +339,9 @@ h2{margin:0 0 .5rem;font-size:.875rem;text-transform:uppercase;letter-spacing:.0
 .lastline{margin-top:.6rem;text-align:center;font-size:.95rem;color:var(--muted);cursor:help}
 .lastline b{color:var(--text)}
 .tip-log{margin:.3rem 0 0;padding-left:1rem;font-size:.9rem;color:#c9d6cf}
-/* Pixel-Schrift nur dort, wo sie wirkt: Überschriften, Zahlen, Namen, Knöpfe */
-h1,h2,h3,button,.mbtn,.menu-h,.menu-sub,.enemy-name,.enemy-hp,.hs b,.hs-l,.card-label,.card-name,.mode-name,.mode-title,
-.scorepop,.dmg,.float,.stamp,.block .val,.block .lv,.lv,.tip-title,.tip-type,.lex-name,.charm .name,.sechead b,.tb-mode,.holdlabel,
-.facechip,.mode-num,.lastline b,.sp-total{font-family:"Pixelify Sans",ui-monospace,monospace;letter-spacing:.02em}
+/* Zahlen gleich breit, damit hochzählende Werte nicht wackeln; Überschriften/Zahlen etwas kräftiger */
+h1,h2,h3,button,.mbtn,.enemy-name,.enemy-hp,.hs b,.card-name,.mode-name,.scorepop,.dmg,.stamp,.block .val,.tip-title,.lex-name{font-weight:800}
+.enemy-hp,.hs b,.block .val,.scorepop,.dmg,.float,.lastline,.sp-total{font-variant-numeric:tabular-nums}
 #toast{position:fixed;left:50%;top:1rem;transform:translateX(-50%);background:#000c;padding:.6rem 1rem;border-radius:.5rem;opacity:0;transition:opacity .3s;pointer-events:none;z-index:20}
 #toast.show{opacity:1}
 @media (max-width:1250px){.shopcols{grid-template-columns:1fr 1fr}.packsec{grid-column:1/-1}}
