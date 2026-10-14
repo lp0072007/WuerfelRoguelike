@@ -127,6 +127,23 @@ h2{margin:0 0 .5rem;font-size:.875rem;text-transform:uppercase;letter-spacing:.0
 .facechip{display:inline-block;min-width:1.4rem;text-align:center;padding:.1rem .25rem;border-radius:.25rem;background:#f7f3ea;color:#222;font-weight:700;font-size:.75rem}
 .overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;z-index:10;padding:1rem}
 .overlay .panel{background:#123528;max-width:26rem;text-align:center;padding:1.5rem}
+/* Lexikon */
+.overlay .lexpanel{max-width:58rem;width:100%;max-height:90vh;overflow:auto;text-align:left;padding:1rem 1.2rem}
+.lexhead{display:flex;justify-content:space-between;align-items:center}
+.lextabs{display:flex;flex-wrap:wrap;gap:.4rem;margin:.4rem 0 .8rem}
+.lexbody h3{margin:1rem 0 .5rem;font-size:1rem}
+.lex-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(17rem,1fr));gap:.6rem}
+.lex-item{display:flex;gap:.7rem;align-items:flex-start;padding:.6rem;border-radius:.6rem;background:rgba(0,0,0,.28);border:1px solid var(--line)}
+.lex-item.owned{border-color:#b28cff;background:rgba(124,77,196,.22)}
+.lex-art{width:3.4rem;height:3.4rem;flex-shrink:0;padding:.25rem;border-radius:.45rem;background:radial-gradient(circle,rgba(255,255,255,.15),rgba(0,0,0,.3) 75%)}
+.boss-icon{display:flex;align-items:center;justify-content:center;font-size:2rem}
+.lex-name{font-weight:800}
+.lex-tag{font-size:.65rem;font-weight:700;padding:.1rem .4rem;border-radius:.3rem;background:rgba(255,255,255,.12);color:var(--accent);vertical-align:middle}
+.lex-desc{font-size:.85rem;line-height:1.45;margin-top:.2rem;color:#d3e0d9}
+.lex-table{width:100%;border-collapse:collapse;font-size:.85rem}
+.lex-table th,.lex-table td{text-align:left;padding:.35rem .4rem;border-bottom:1px solid rgba(255,255,255,.08)}
+.lex-table th{color:var(--muted);font-size:.75rem;text-transform:uppercase}
+.lexbtn{background:#5a3d8a}
 .tut{background:#2a2140;border:1px solid #8e74c4;border-radius:.75rem;padding:.75rem .9rem;display:flex;gap:.75rem;align-items:flex-start;font-size:.875rem;line-height:1.45;flex-shrink:0}
 .tut .txt{flex:1}
 .tut .btns{display:flex;flex-direction:column;gap:.4rem;align-items:stretch}
@@ -391,6 +408,7 @@ const ART = {
   face6: () => drawDie(pixGrid(), DIE_PALS.plain, 6).ascii(['.g.', 'ggg', '.g.'], { g: '#3fbf5f' }, 13, 0),
   face7: () => drawDie(pixGrid(), DIE_PALS.plain, 7).ascii(['.g.', 'ggg', '.g.'], { g: '#3fbf5f' }, 13, 0),
   faceW: () => drawDie(pixGrid(), DIE_PALS.plain, 'W').ascii(['.g.', 'ggg', '.g.'], { g: '#3fbf5f' }, 13, 0),
+  'die-plain': () => drawDie(pixGrid(), DIE_PALS.plain, 5),
   'die-gold': () => { const g = drawDie(pixGrid(), DIE_PALS.gold, 5); sparkle(g, 13, 2); sparkle(g, 2, 13); return g; },
   'die-glass': () => drawDie(pixGrid(), DIE_PALS.glass, 3).px(10, 5, '#ffffff').px(11, 6, '#ffffff').px(4, 11, '#e8f8ff'),
   'die-fire': () => drawDie(pixGrid(), DIE_PALS.fire, 4).ascii(
@@ -486,7 +504,7 @@ const TUT_STEPS = [
     hl: '.shopctrl', next: true, when: inShop },
   { text: '<b>Boss-Runde!</b> Jede Woche endet mit einem Boss, der eine Spezialregel hat. Sie steht links. Den Boss der Woche siehst du schon vorher, damit du planen kannst.',
     hl: '.boss', next: true, when: () => G.phase === 'play' && G.round === 3 },
-  { text: 'Das war das Tutorial. Viel Glück beim Abbezahlen! 🎲 Du kannst es links jederzeit neu starten.',
+  { text: 'Das war das Tutorial. Viel Glück beim Abbezahlen! 🎲 Im <b>📚 Lexikon</b> links (oder Taste <b>L</b>) kannst du jederzeit nachschlagen, was Würfel, Glücksbringer und Pakete machen.',
     next: true, when: () => G.phase === 'play' },
 ];
 // Tipps erscheinen einmalig, sobald die Situation zum ersten Mal eintritt (nur solange das Tutorial läuft)
@@ -1249,6 +1267,67 @@ function renderShop() {
     <div class="panel mydice"><h2>🎲 Deine Würfel</h2>${renderDiceList(false)}</div>`;
 }
 
+// ===================== Lexikon =====================
+let lexTab = null; // null = geschlossen
+const LEX_TABS = { dice: '🎲 Deine Würfel', upgrades: '✨ Würfel-Upgrades', charms: '🍀 Glücksbringer', packs: '🎁 Pakete', rules: '📋 Regeln' };
+const MAT_INFO = {
+  gold:  'Gibt <b>+$1</b> bei <b>jedem</b> Wurf, den du einträgst, egal ob er zählt. Lohnt sich früh im Run.',
+  glass: '<b>×2 Mult</b>, wenn er zählt. Aber: Mit 1 zu 4 Chance <b>zerbricht</b> er danach und wird wieder ein normaler Würfel.',
+  fire:  '<b>+4 Mult</b>, wenn er zählt. Zuverlässig, ohne Risiko.',
+};
+const lexItem = (artKey, name, tag, desc, extra = '') =>
+  `<div class="lex-item ${extra}"><div class="lex-art">${art(artKey)}</div>
+   <div><div class="lex-name">${name} ${tag ? `<span class="lex-tag">${tag}</span>` : ''}</div><div class="lex-desc">${desc}</div></div></div>`;
+
+function renderLexicon() {
+  if (!lexTab) return '';
+  let body = '';
+  if (lexTab === 'dice') {
+    body = `<p class="small">So sehen deine 5 Würfel gerade aus. Jeder Würfel hat 6 Seiten, beim Würfeln landet er zufällig auf einer davon.</p>
+      <div class="lex-list">${G.dice.map((d, i) => lexItem('die-' + (d.mat || 'plain'), `Würfel ${i + 1}`, d.mat ? MATS[d.mat].name : 'Normal',
+        `Seiten: ${d.faces.map(f => `<span class="facechip">${faceLabel(f)}</span>`).join(' ')}${d.mat ? `<br>${MAT_INFO[d.mat]}` : ''}`)).join('')}</div>`;
+  } else if (lexTab === 'upgrades') {
+    body = `<p class="small">„Zählt“ heißt: Der Würfel gehört zur gewählten Kategorie. Bei Einser–Sechser zählen nur die passenden Würfel, bei allen anderen Kategorien alle 5.</p>
+      <h3>✨ Materialien</h3><div class="lex-list">${Object.keys(MATS).map(k => lexItem('die-' + k, MATS[k].name + 'würfel', 'Material', MAT_INFO[k])).join('')}</div>
+      <h3>🎲 Würfel-Seiten</h3><div class="lex-list">
+        ${lexItem('face6', 'Glücks-Seite', 'Seite', 'Die <b>niedrigste</b> Seite eines Würfels wird zur <b>6</b>. Mehr hohe Zahlen = mehr Chips und leichter Päsche.')}
+        ${lexItem('face7', '7er-Seite', 'Seite', 'Die niedrigste Seite wird zur <b>7</b>. Gibt viele Chips und verlängert Straßen (3-4-5-6-7), passt aber in kein Einser–Sechser-Feld.')}
+        ${lexItem('faceW', 'Joker-Seite ★', 'Seite', 'Die niedrigste Seite wird zum <b>★</b>. Der ★ zählt automatisch als die Zahl, die für die gewählte Kategorie am meisten bringt.')}
+      </div>
+      <h3>🎟️ Gutscheine</h3><div class="lex-list">
+        ${lexItem('voucher', 'Extra-Nachwurf', 'Gutschein', 'Für immer <b>+1 Nachwurf</b> bei jedem Wurf.')}
+        ${lexItem('voucher', 'Extra-Wurf', 'Gutschein', 'Für immer <b>+1 Wurf</b> pro Runde.')}
+      </div>
+      <h3>📝 Notizzettel</h3><div class="lex-list">
+        ${lexItem('note', 'Notizzettel', 'Item', 'Levelt eine Kategorie um 1: Sie bekommt dauerhaft mehr Grund-Chips und Mult. Das Level steht im Block.')}
+      </div>`;
+  } else if (lexTab === 'charms') {
+    const owned = new Set(G.charms.map(c => c.id));
+    body = `<p class="small">Glücksbringer wirken bei jedem Wurf, von links nach rechts. Du kannst bis zu ${MAX_CHARMS} gleichzeitig haben. Deine sind markiert.</p>
+      <div class="lex-list">${CHARMS.map(c => lexItem(CHARM_ART[c.id], c.name, owned.has(c.id) ? '✓ Besitzt du' : `$${c.price}`,
+        c.desc(G.charms.find(x => x.id === c.id)), owned.has(c.id) ? 'owned' : '')).join('')}</div>`;
+  } else if (lexTab === 'packs') {
+    body = `<p class="small">Pakete kaufst du verschlossen. Beim Öffnen suchst du dir gratis Karten daraus aus.</p>
+      <div class="lex-list">${PACKS.map(p => lexItem('pack-' + p.id, p.name, `$${p.price}`, p.desc)).join('')}</div>`;
+  } else if (lexTab === 'rules') {
+    body = `<h3>Punkte</h3><p><b>Punkte = (Grund-Chips + Augen) × Mult.</b> Jede Kategorie darf pro Woche nur <b>einmal</b> benutzt werden.
+        63 Augen in Einser–Sechser in einer Woche geben den <b>Oberen Bonus</b> (×2 Mult für den Rest der Woche).</p>
+      <table class="lex-table"><tr><th>Kategorie</th><th>Bedingung</th><th>Chips × Mult</th><th>pro Level</th></tr>
+        ${CATS.map(c => `<tr><td>${c.name} <span class="lv">Lv.${G.levels[c.id]}</span></td><td class="small">${CAT_RULES[c.id] || `nur die ${c.n}er zählen`}</td>
+          <td>${c.chips} × ${c.mult}</td><td class="small">+${c.lvChips} / +${c.lvMult}</td></tr>`).join('')}</table>
+      <h3>👹 Bosse</h3><div class="lex-list">${BOSSES.map(b => `<div class="lex-item ${b.id === G.boss.id ? 'owned' : ''}"><div class="lex-art boss-icon">👹</div>
+        <div><div class="lex-name">${b.name} ${b.id === G.boss.id ? '<span class="lex-tag">diese Woche</span>' : ''}</div><div class="lex-desc">${b.desc}</div></div></div>`).join('')}</div>`;
+  }
+  return `<div class="overlay" data-act="lexClose"><div class="panel lexpanel" data-act="noop">
+    <div class="lexhead"><h2>📚 Lexikon</h2><button data-act="lexClose">✕ Schließen</button></div>
+    <div class="lextabs">${Object.entries(LEX_TABS).map(([k, l]) => `<button class="${k === lexTab ? 'primary' : ''}" data-act="lex" data-v="${k}">${l}</button>`).join('')}</div>
+    <div class="lexbody">${body}</div></div></div>`;
+}
+const CAT_RULES = {
+  three: 'mind. 3 gleiche', four: 'mind. 4 gleiche', full: '3 gleiche + 2 gleiche', small: '4 in Folge (z. B. 2-3-4-5)',
+  large: '5 in Folge', five: 'alle 5 gleich', chance: 'immer gültig',
+};
+
 function renderOverlay() {
   if (G.phase === 'over') return `<div class="overlay"><div class="panel">
     <h1>Pleite! 💸</h1><p>Das Casino hat dich in Woche ${G.week}, ${ROUND_NAMES[G.round - 1]} erwischt.</p>
@@ -1324,6 +1403,7 @@ function render() {
           <button data-act="tutRestart">📖 Tutorial</button>
           <button data-act="mute">${muted ? '🔇' : '🔊'} Sound</button>
           <button data-act="fullscreen">⛶ Vollbild</button>
+          <button class="lexbtn" data-act="lex" data-v="upgrades">📚 Lexikon</button>
         </div>
         <p class="small">Prototyp · Shift+M = +$20 (Test)</p>
       </div>
@@ -1334,7 +1414,7 @@ function render() {
       </div>
       <div class="panel blockpanel">${renderBlock()}</div>
     </div>
-    ${renderOverlay()}`;
+    ${renderOverlay()}${renderLexicon()}`;
   const s = tutVisible();
   if (s && s.hl) document.querySelector(s.hl)?.classList.add('tut-hl');
   playDieMoves(before);
@@ -1366,12 +1446,15 @@ document.addEventListener('click', e => {
     tutNext, tutSkip,
     tutRestart: () => { tut = newTut(); render(); },
     fullscreen: () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.(),
+    lex: () => { lexTab = v; render(); }, lexClose: () => { lexTab = null; render(); },
     mute: () => { muted = !muted; try { localStorage.setItem('muted', muted ? '1' : '0'); } catch (e) {} render(); },
   };
   actions[el.dataset.act]?.();
 });
 document.addEventListener('keydown', e => {
   if (G.scoring) { if (e.code === 'Space') { e.preventDefault(); G.scoring.skip(); } return; }
+  if (lexTab) { if (e.code === 'Escape' || e.code === 'KeyL') { lexTab = null; render(); } return; }
+  if (e.code === 'KeyL') { lexTab = 'upgrades'; return render(); }
   if (G.animating) { if (e.code === 'Space') { e.preventDefault(); endRollAnim(); } return; }
   if (e.code === 'Space') { e.preventDefault(); onRoll(); }
   else if (/^Digit[1-5]$/.test(e.code)) toggleHold(+e.code.slice(5) - 1);
