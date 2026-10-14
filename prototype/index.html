@@ -15,7 +15,7 @@
   --die:clamp(56px,min(7vw,13vh),150px);
 }
 /* Alles in rem: Die Grundschrift wächst mit dem Fenster, damit wächst die ganze Oberfläche */
-html{font-size:clamp(12px,min(1.05vw,1.9vh),22px)}
+html{font-size:calc(clamp(12px,min(1.05vw,1.9vh),22px) * var(--fs,1))}
 *{box-sizing:border-box}
 body{margin:0;color:var(--text);font-family:"Nunito",system-ui,"Segoe UI",sans-serif;font-weight:500;
   background:radial-gradient(circle at 50% 25%,var(--felt),var(--felt2) 75%) fixed}
@@ -44,7 +44,7 @@ h2{margin:0 0 .5rem;font-size:.875rem;text-transform:uppercase;letter-spacing:.0
 .money{color:var(--accent)}
 .boss{margin-top:.6rem;padding:.5rem;border-radius:.5rem;background:rgba(239,91,79,.15);border:1px solid rgba(239,91,79,.4);font-size:.82rem}
 .boss.active{background:rgba(239,91,79,.3)}
-.small{font-size:.75rem;color:var(--muted)}
+.small{font-size:.85rem;color:var(--muted)}
 .btnrow{display:flex;flex-wrap:wrap;gap:.4rem;margin:.75rem 0}
 .btnrow button{font-size:.8rem;padding:.4rem .6rem}
 .center{display:flex;flex-direction:column;gap:.75rem;min-width:0}
@@ -110,7 +110,7 @@ h2{margin:0 0 .5rem;font-size:.875rem;text-transform:uppercase;letter-spacing:.0
 .chipsc{color:var(--chips)}.multc{color:var(--mult)}
 .result ul{margin:.4rem 0 0;padding-left:1.1rem;color:var(--muted);font-size:.8rem}
 .blockpanel{display:flex;flex-direction:column}
-.block{width:100%;flex:1;border-collapse:collapse;font-size:.85rem}
+.block{width:100%;flex:1;border-collapse:collapse;font-size:.95rem}
 .block td{padding:.3rem .25rem;border-bottom:1px solid rgba(255,255,255,.06)}
 .block tr.cat{cursor:pointer}
 .block tr.cat:hover:not(.used){background:rgba(255,255,255,.07)}
@@ -119,11 +119,17 @@ h2{margin:0 0 .5rem;font-size:.875rem;text-transform:uppercase;letter-spacing:.0
 .block tr.grp td{padding:.55rem .25rem .2rem;font-size:.68rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);border-bottom:2px solid var(--line)}
 .block tr.best{background:rgba(95,209,139,.13);box-shadow:inset 3px 0 0 var(--good)}
 .block tr.best .valid{text-shadow:0 0 8px rgba(95,209,139,.7)}
-.block .lv{color:var(--accent);font-size:.7rem}
+.block .lv{color:var(--accent);font-size:.78rem}
 .block .val{text-align:right;font-weight:700;white-space:nowrap}
 .block .valid{color:var(--good)}
 .block .strike{color:var(--muted);font-weight:400}
-.shopcols{display:grid;grid-template-columns:1fr 1fr;gap:.8rem}
+.shopcols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.8rem}
+.shophead{display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;margin-bottom:.7rem}
+.shophead h2{margin:0 0 .2rem}
+.shopreward{font-size:.95rem;color:var(--muted)}
+.shopreward b{color:var(--accent)}
+.shopctrl{display:flex;gap:.6rem}
+.shopctrl .primary{font-size:1.1rem;padding:.55rem 1.4rem}
 .shopsec{border-radius:.8rem;padding:.7rem}
 .sechead{display:flex;gap:.6rem;align-items:center;margin-bottom:.6rem}
 .sechead b{font-size:1.05rem}
@@ -132,7 +138,7 @@ h2{margin:0 0 .5rem;font-size:.875rem;text-transform:uppercase;letter-spacing:.0
 .charmsec{background:linear-gradient(160deg,rgba(130,80,210,.35),rgba(55,30,95,.4));border:2px solid #9b6ee0}
 .itemsec{background:linear-gradient(160deg,rgba(60,130,190,.3),rgba(18,48,70,.4));border:2px solid #4f95c8}
 /* Glückspakete = gold/orange, glänzend */
-.packsec{grid-column:1/-1;background:linear-gradient(160deg,rgba(235,160,45,.3),rgba(125,45,20,.38));border:2px solid #f2a33a}
+.packsec{background:linear-gradient(160deg,rgba(235,160,45,.3),rgba(125,45,20,.38));border:2px solid #f2a33a}
 .packview{position:relative;text-align:center}
 .packburst{position:absolute;left:50%;top:35%;width:7rem;height:7rem;margin-left:-3.5rem;z-index:2;pointer-events:none;filter:drop-shadow(0 6px 10px rgba(0,0,0,.5));
   animation:packShake .6s ease-in-out,packPop .35s .6s ease-out forwards}
@@ -222,12 +228,12 @@ h2{margin:0 0 .5rem;font-size:.875rem;text-transform:uppercase;letter-spacing:.0
 .boss-icon{display:flex;align-items:center;justify-content:center;font-size:2rem}
 .lex-name{font-weight:800}
 .lex-tag{font-size:.65rem;font-weight:700;padding:.1rem .4rem;border-radius:.3rem;background:rgba(255,255,255,.12);color:var(--accent);vertical-align:middle}
-.lex-desc{font-size:.85rem;line-height:1.45;margin-top:.2rem;color:#d3e0d9}
+.lex-desc{font-size:.95rem;line-height:1.45;margin-top:.2rem;color:#d3e0d9}
 .lex-table{width:100%;border-collapse:collapse;font-size:.85rem}
 .lex-table th,.lex-table td{text-align:left;padding:.35rem .4rem;border-bottom:1px solid rgba(255,255,255,.08)}
 .lex-table th{color:var(--muted);font-size:.75rem;text-transform:uppercase}
 .lexbtn{background:#5a3d8a}
-.tut{background:#2a2140;border:1px solid #8e74c4;border-radius:.75rem;padding:.75rem .9rem;display:flex;gap:.75rem;align-items:flex-start;font-size:.875rem;line-height:1.45;flex-shrink:0}
+.tut{background:#2a2140;border:1px solid #8e74c4;border-radius:.75rem;padding:.75rem .9rem;display:flex;gap:.75rem;align-items:flex-start;font-size:.98rem;line-height:1.45;flex-shrink:0}
 .tut .txt{flex:1}
 .tut .btns{display:flex;flex-direction:column;gap:.4rem;align-items:stretch}
 .tut .skip{background:transparent;color:var(--muted);font-size:.75rem;padding:.25rem .5rem}
@@ -238,7 +244,7 @@ h2{margin:0 0 .5rem;font-size:.875rem;text-transform:uppercase;letter-spacing:.0
 .ic{display:inline-block;width:1.25em;height:1.25em;vertical-align:-.28em;margin:0 .05em}
 .face-star .pix{width:70%;height:70%}
 .boss-icon .ic{width:2.6rem;height:2.6rem}
-.shopgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(6.5rem,8rem));gap:.7rem}
+.shopgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(6.2rem,1fr));gap:.6rem}
 .cardwrap{display:flex;flex-direction:column;gap:.4rem}
 .cardwrap.sold{opacity:.3}
 .cardwrap button{padding:.35rem;font-weight:700}
@@ -252,11 +258,11 @@ h2{margin:0 0 .5rem;font-size:.875rem;text-transform:uppercase;letter-spacing:.0
 .card::after{content:'';position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .15s;
   background:radial-gradient(circle at var(--mx,50%) var(--my,30%),rgba(255,255,255,.4),transparent 55%)}
 .card:hover::after{opacity:1}
-.card-label{align-self:stretch;text-align:center;font-size:.58rem;font-weight:800;text-transform:uppercase;letter-spacing:.08em;
+.card-label{align-self:stretch;text-align:center;font-size:.66rem;font-weight:800;text-transform:uppercase;letter-spacing:.08em;
   color:var(--lab);background:rgba(0,0,0,.22);border-radius:.3rem;padding:.12rem 0}
 .card-art{width:80%;aspect-ratio:1;padding:7%;border-radius:.45rem;
   background:radial-gradient(circle,rgba(255,255,255,.2),rgba(0,0,0,.28) 75%);box-shadow:inset 0 0 0 2px rgba(0,0,0,.25)}
-.card-name{margin:auto 0;font-weight:800;font-size:.8rem;line-height:1.15;text-align:center;color:var(--lab)}
+.card-name{margin:auto 0;font-weight:800;font-size:.92rem;line-height:1.15;text-align:center;color:var(--lab)}
 /* Farben je Kartenart */
 .c-charm{--c1:#6a46a0;--c2:#2f1d4d;--edge:#b28cff;--lab:#efe4ff;--glow:rgba(178,140,255,.55)}
 .c-note{--c1:#fff3c4;--c2:#e2c86e;--edge:#b8973a;--lab:#3a2f10;--glow:rgba(255,230,140,.55)}
@@ -281,10 +287,10 @@ h2{margin:0 0 .5rem;font-size:.875rem;text-transform:uppercase;letter-spacing:.0
 .charm:not(.empty):hover{transform:translateY(-2px);box-shadow:0 0 14px rgba(178,140,255,.5)}
 .charm-art{width:2.7rem;height:2.7rem;flex-shrink:0;padding:.2rem;border-radius:.35rem;background:rgba(0,0,0,.28)}
 .charm-txt{display:flex;flex-direction:column;align-items:flex-start;gap:.25rem;min-width:0}
-.charm .name{font-weight:700;font-size:.78rem;color:#e2d2ff;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.charm .name{font-weight:700;font-size:.88rem;color:#e2d2ff;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .charm .sell{padding:.15rem .4rem;font-size:.68rem;background:rgba(255,255,255,.1)}
 /* Tooltip */
-#tip{position:fixed;left:0;top:0;z-index:30;max-width:17rem;padding:.6rem .75rem;border-radius:.6rem;font-size:.85rem;line-height:1.4;
+#tip{position:fixed;left:0;top:0;z-index:30;max-width:17rem;padding:.6rem .75rem;border-radius:.6rem;font-size:.95rem;line-height:1.45;
   background:rgba(16,22,30,.96);border:1px solid rgba(255,255,255,.18);box-shadow:0 10px 26px rgba(0,0,0,.55);
   pointer-events:none;opacity:0;transform:translateY(4px);transition:opacity .12s,transform .12s}
 #tip.show{opacity:1;transform:none}
@@ -303,12 +309,12 @@ h2{margin:0 0 .5rem;font-size:.875rem;text-transform:uppercase;letter-spacing:.0
 .enemy.is-boss .enemy-name{color:#ff8a7a}
 .enemy-hp{font-size:.95rem;font-weight:700;white-space:nowrap}
 .enemy-hp .debt-left{font-size:1.25rem;color:#ff8a7a}
-.enemy-sub{font-size:.75rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.enemy-sub{font-size:.85rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .enemy-sub.active{color:#ffb3a8}
 .hud .boss{margin:0;padding:0;background:none;border:none;border-radius:0}
 .hud-stats{display:flex;gap:.5rem;flex-wrap:wrap}
 .hs{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.25rem;min-width:4.6rem;padding:.35rem .55rem;border-radius:.5rem;background:rgba(0,0,0,.28);border:1px solid var(--line)}
-.hs-l{font-size:.62rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);white-space:nowrap}
+.hs-l{font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);white-space:nowrap}
 .hs.money{flex-direction:row;gap:.35rem;min-width:5.5rem}
 .hs.money .ic{width:1.6em;height:1.6em}
 .hs.money b{font-size:1.4rem;color:var(--accent)}
@@ -327,18 +333,19 @@ h2{margin:0 0 .5rem;font-size:.875rem;text-transform:uppercase;letter-spacing:.0
 .toolbar{display:flex;gap:.35rem;align-items:center;margin-bottom:.6rem}
 .tb{width:2.3rem;height:2.3rem;padding:.3rem;display:flex;align-items:center;justify-content:center}
 .tb .ic{width:1.3rem;height:1.3rem;margin:0;vertical-align:0}
-.tb-mode{margin-left:auto;font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.tb-mode{margin-left:auto;font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
 .block-foot{margin-top:.5rem}
 /* Letzter Wurf als eine Zeile */
-.lastline{margin-top:.6rem;text-align:center;font-size:.85rem;color:var(--muted);cursor:help}
+.lastline{margin-top:.6rem;text-align:center;font-size:.95rem;color:var(--muted);cursor:help}
 .lastline b{color:var(--text)}
-.tip-log{margin:.3rem 0 0;padding-left:1rem;font-size:.8rem;color:#c9d6cf}
+.tip-log{margin:.3rem 0 0;padding-left:1rem;font-size:.9rem;color:#c9d6cf}
 /* Pixel-Schrift nur dort, wo sie wirkt: Überschriften, Zahlen, Namen, Knöpfe */
 h1,h2,h3,button,.mbtn,.menu-h,.menu-sub,.enemy-name,.enemy-hp,.hs b,.hs-l,.card-label,.card-name,.mode-name,.mode-title,
 .scorepop,.dmg,.float,.stamp,.block .val,.block .lv,.lv,.tip-title,.tip-type,.lex-name,.charm .name,.sechead b,.tb-mode,.holdlabel,
 .facechip,.mode-num,.lastline b,.sp-total{font-family:"Pixelify Sans",ui-monospace,monospace;letter-spacing:.02em}
 #toast{position:fixed;left:50%;top:1rem;transform:translateX(-50%);background:#000c;padding:.6rem 1rem;border-radius:.5rem;opacity:0;transition:opacity .3s;pointer-events:none;z-index:20}
 #toast.show{opacity:1}
+@media (max-width:1250px){.shopcols{grid-template-columns:1fr 1fr}.packsec{grid-column:1/-1}}
 /* Schmale Fenster / Handy: alles untereinander, Seite darf scrollen */
 @media (max-width:950px){
   html{font-size:14px}
@@ -832,9 +839,13 @@ const REDUCED_MOTION = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const anim = { timers: [], seq: 0 };
 let audioCtx = null;
 // Einstellungen (werden im Browser gespeichert)
-const settings = Object.assign({ sound: true, volume: 0.8, anim: 'normal' },
+const settings = Object.assign({ sound: true, volume: 0.8, anim: 'normal', textSize: 'large' },
   (() => { try { return JSON.parse(localStorage.getItem('settings')) || {}; } catch (e) { return {}; } })());
-const saveSettings = () => { try { localStorage.setItem('settings', JSON.stringify(settings)); } catch (e) {} };
+const saveSettings = () => { try { localStorage.setItem('settings', JSON.stringify(settings)); } catch (e) {} applyTextSize(); };
+// Textgröße: vergrößert die ganze Oberfläche über einen Faktor auf die Grundschrift
+const TEXT_SIZES = { normal: 1, large: 1.12, xlarge: 1.25 };
+function applyTextSize() { document.documentElement.style.setProperty('--fs', TEXT_SIZES[settings.textSize] || 1); }
+applyTextSize();
 // Tempo-Faktor für Animationen: 1 = normal, 0.55 = schnell, 0 = aus
 const animSpeed = () => ({ normal: 1, fast: 0.55, off: 0 })[settings.anim] ?? 1;
 
@@ -1518,36 +1529,36 @@ function renderPack() {
 function renderShop() {
   const s = G.shop;
   const cards = kind => s.offers.map((o, i) => o.kind === kind ? offerCard(o, buyButton(o, i)) : '').join('');
+  const ctrl = `<div class="shopctrl">
+      <button data-act="shopReroll" ${G.money < s.rerollCost ? 'disabled' : ''}>Neu mischen $${s.rerollCost}</button>
+      <button class="primary" data-act="next">Weiter →</button>
+    </div>`;
   return `
-    <div class="panel shopreward">
-      <h2>Gegner besiegt! :party: Deine Beute:</h2>
-      <div>+$${s.reward} Belohnung · +$${s.left} übrige Würfe · +$${s.interest} Zinsen</div>
-    </div>
-    <div class="panel">
-      <h2>Shop</h2>
+    <div class="panel shoppanel">
+      <div class="shophead">
+        <div><h2>Shop</h2>
+          <div class="shopreward">:party: Beute: <b>+$${s.reward}</b> Sieg · <b>+$${s.left}</b> übrige Würfe · <b>+$${s.interest}</b> Zinsen</div></div>
+        ${s.picking === null && !s.pack ? ctrl : ''}
+      </div>
       ${s.picking !== null
         ? `<div style="margin-bottom:.5rem"><b>${s.picking.offer.name}:</b> Welcher Würfel soll es bekommen? <button data-act="cancelPick">Abbrechen</button></div>${renderDiceList(true)}`
         : s.pack ? renderPack()
         : `<div class="shopcols">
              <section class="shopsec charmsec">
                <div class="sechead"><span class="secicon">:clover:</span><div><b>Glücksbringer</b>
-                 <div class="small">Bleiben dauerhaft · wirken bei jedem Wurf · max. ${G.maxCharms}</div></div></div>
+                 <div class="small">Dauerhaft · max. ${G.maxCharms}</div></div></div>
                <div class="shopgrid">${cards('charm')}</div>
              </section>
              <section class="shopsec itemsec">
                <div class="sechead"><span class="secicon">:toolbox:</span><div><b>Items</b>
-                 <div class="small">Einmalig · wirken sofort beim Kauf</div></div></div>
+                 <div class="small">Einmalig · sofort</div></div></div>
                <div class="shopgrid">${cards('item')}</div>
              </section>
              <section class="shopsec packsec">
                <div class="sechead"><span class="secicon">:gift:</span><div><b>Glückspakete</b>
-                 <div class="small">Verschlossen · öffnen und gratis Karten aussuchen</div></div></div>
+                 <div class="small">Öffnen · gratis aussuchen</div></div></div>
                <div class="shopgrid">${cards('pack')}</div>
              </section>
-           </div>
-           <div class="controls shopctrl">
-             <button data-act="shopReroll" ${G.money < s.rerollCost ? 'disabled' : ''}>Neu mischen $${s.rerollCost}</button>
-             <button class="primary" data-act="next">Weiter →</button>
            </div>`}
     </div>
     <div class="panel mydice"><h2>:dice: Deine Würfel</h2>${renderDiceList(false)}</div>`;
@@ -1668,6 +1679,7 @@ function renderMenu() {
       <h1 class="menu-h">Einstellungen</h1>
       <div class="set-row"><span>Sound</span><div class="seg">${seg('sound', true, ':sound: An')}${seg('sound', false, ':mute: Aus')}</div></div>
       <div class="set-row"><span>Lautstärke</span><input type="range" min="0" max="100" value="${Math.round(settings.volume * 100)}" data-set="volume"><b class="vol">${Math.round(settings.volume * 100)}%</b></div>
+      <div class="set-row"><span>Textgröße</span><div class="seg">${seg('textSize', 'normal', 'Normal')}${seg('textSize', 'large', 'Groß')}${seg('textSize', 'xlarge', 'Sehr groß')}</div></div>
       <div class="set-row"><span>Animationen</span><div class="seg">${seg('anim', 'normal', 'Normal')}${seg('anim', 'fast', 'Schnell')}${seg('anim', 'off', 'Aus')}</div></div>
       <div class="set-row"><span>Vollbild</span><button data-act="fullscreen">:full: Umschalten</button></div>
       <button class="mbtn" data-act="menuBack">Zurück</button>
