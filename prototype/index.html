@@ -152,6 +152,9 @@ h2{margin:0 0 .5rem;font-size:.875rem;text-transform:uppercase;letter-spacing:.0
 @keyframes tutpulse{0%,100%{box-shadow:0 0 0 0 rgba(242,193,78,0)}50%{box-shadow:0 0 0 4px rgba(242,193,78,.9)}}
 /* ===== Sammelkarten ===== */
 .pix{width:100%;height:100%;display:block;image-rendering:pixelated}
+.ic{display:inline-block;width:1.25em;height:1.25em;vertical-align:-.28em;margin:0 .05em}
+.face-star .pix{width:70%;height:70%}
+.boss-icon .ic{width:2.6rem;height:2.6rem}
 .shopgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(6.5rem,8rem));gap:.7rem}
 .cardwrap{display:flex;flex-direction:column;gap:.4rem}
 .cardwrap.sold{opacity:.3}
@@ -324,16 +327,16 @@ function replaceLowest(d, val) {
   if (idx >= 0) d.faces[idx] = val;
 }
 const ITEM_TYPES = {
-  note:    { icon: '📝', label: 'Notizzettel' },
-  face:    { icon: '🎲', label: 'Würfel-Seite' },
-  mat:     { icon: '✨', label: 'Material' },
-  voucher: { icon: '🎟️', label: 'Gutschein' },
+  note:    { icon: ':note:', label: 'Notizzettel' },
+  face:    { icon: ':dice:', label: 'Würfel-Seite' },
+  mat:     { icon: ':spark:', label: 'Material' },
+  voucher: { icon: ':ticket:', label: 'Gutschein' },
 };
 const ITEMS = [
   { type: 'note', w: 5, gen: () => { const cat = pick(CATS); return { name: cat.name, art: 'note', desc: `${cat.name} +1 Level (+${cat.lvChips} Chips, +${cat.lvMult} Mult)`, price: 3, buy: () => G.levels[cat.id]++ }; } },
   { type: 'face', w: 2, gen: () => ({ name: 'Glücks-Seite', art: 'face6', desc: 'Die niedrigste Seite eines Würfels wird zur 6', price: 4, die: d => replaceLowest(d, 6) }) },
   { type: 'face', w: 2, gen: () => ({ name: '7er-Seite', art: 'face7', desc: 'Die niedrigste Seite eines Würfels wird zur 7', price: 5, die: d => replaceLowest(d, 7) }) },
-  { type: 'face', w: 1, gen: () => ({ name: 'Joker-Seite', art: 'faceW', desc: 'Die niedrigste Seite eines Würfels wird ★ (zählt als beste Zahl)', price: 8, die: d => replaceLowest(d, 'W') }) },
+  { type: 'face', w: 1, gen: () => ({ name: 'Joker-Seite', art: 'faceW', desc: 'Die niedrigste Seite eines Würfels wird zum Joker-Stern (zählt als beste Zahl)', price: 8, die: d => replaceLowest(d, 'W') }) },
   ...Object.entries(MATS).map(([k, m]) => ({ type: 'mat', w: 1.5, gen: () => ({ name: `${m.name}würfel`, art: `die-${k}`, desc: `Ein Würfel wird zu ${m.name}: ${m.desc}`, price: k === 'glass' ? 6 : 5, mat: k, die: d => d.mat = k }) })),
   { type: 'voucher', w: 0.5, gen: () => ({ name: 'Extra-Nachwurf', art: 'voucher', desc: 'Dauerhaft +1 Nachwurf pro Wurf', price: 10, buy: () => G.baseRerolls++ }) },
   { type: 'voucher', w: 0.5, gen: () => ({ name: 'Extra-Wurf', art: 'voucher', desc: 'Dauerhaft +1 Wurf pro Runde', price: 12, buy: () => G.baseThrows++ }) },
@@ -453,8 +456,6 @@ const ART = {
     { o: '#ffb02e', y: '#ffe066' }),
   apple: centered(['.....d....', '....dg....', '..rr.rr...', '.rrrrrrr..', 'rrwrrrrrr.', 'rwrrrrrrr.', 'rrrrrrrrr.', '.rrrrrrr..', '..rr.rr...'],
     { r: '#e0453a', w: '#ffb3a8', d: '#6b4426', g: '#5fd18b' }),
-  arrowGreen: centered(['....g.....', '....gg....', 'gggggggg..', 'ggggggggg.', 'gggggggg..', '....gg....', '....g.....'], { g: '#5fd18b' }),
-  arrowBlue: centered(['....g.....', '....gg....', 'gggggggg..', 'ggggggggg.', 'gggggggg..', '....gg....', '....g.....'], { g: '#5aa9e6' }),
   piggy: centered(['....yy....', '..pp.pp...', '.pppppppp.', 'pppppkpppp', 'ppppppppPP', 'ppppppppPP', 'pppppppppp', '.pppppppp.', '.pp...pp..'],
     { p: '#f29bb6', P: '#e0708f', k: '#3a1a26', y: '#ffd23f' }),
   dice2: () => {
@@ -464,10 +465,66 @@ const ART = {
       .ascii(['kkkkkkk', 'kwwwwwk', 'kwrwwwk', 'kwwwwwk', 'kwwwrwk', 'kwwwwwk', 'kkkkkkk'], pal, 8, 7);
   },
 };
+// Neue Motive + Pixel-Icons, die überall die Emojis ersetzen
+const px16 = (rows, pal) => centered(rows, pal);
+Object.assign(ART, {
+  road: () => {
+    const g = pixGrid().rect(0, 0, 16, 6, '#7cc4ff').rect(0, 6, 16, 10, '#4fa64a');
+    g.rect(2, 2, 3, 1, '#ffffff').rect(3, 1, 2, 1, '#ffffff').rect(11, 3, 3, 1, '#ffffff').px(12, 2, '#ffffff');
+    for (let y = 5; y < 16; y++) {
+      const h = 1 + Math.floor((y - 5) * 0.7);
+      g.rect(8 - h - 1, y, 2 * h + 2, 1, '#5a5f66').px(8 - h - 1, y, '#e6e6e6').px(8 + h, y, '#e6e6e6');
+      if (y % 3 !== 0) g.px(7, y, '#ffd23f').px(8, y, '#ffd23f');
+    }
+    return g.rect(10, 11, 3, 4, '#e04a3a').rect(10, 11, 3, 1, '#a8e0ff').px(10, 15, '#222222').px(12, 15, '#222222');
+  },
+  recycle: px16(['....gggg....', '..ggddddgg..', '.gd......dg.', '.gd.....gggg', 'gd.......gg.', 'gd..........',
+    '..........dg', '.gg.......dg', 'gggg.....dg.', '.gd......dg.', '..ggddddgg..', '....gggg....'], { g: '#5fd18b', d: '#2f8a4f' }),
+  'ic-spark': px16(['....y.......', '....y.......', '..yyYyy.....', '....y.....w.', '....y....wWw', '..........w.', '.......y....', '......yYy...', '.......y....'],
+    { y: '#ffd23f', Y: '#fff7c0', w: '#a8e0ff', W: '#ffffff' }),
+  'ic-gift': px16(['...rr..rr...', '....rrrr....', 'bbbbbrrbbbbb', 'bbbbbrrbbbbb', 'dddddrrddddd', '.bbbbrrbbbb.', '.bbbbrrbbbb.', '.bbbbrrbbbb.', '.bbbbrrbbbb.', '.ddddrrdddd.'],
+    { b: '#d9433a', r: '#ffd23f', d: '#8a2218' }),
+  'ic-check': px16(['.........g', '........gg', '.......gg.', 'g.....gg..', 'gg...gg...', '.gg.gg....', '..ggg.....', '...g......'], { g: '#5fd18b' }),
+  'ic-x': px16(['rr....rr', 'rrr..rrr', '.rrrrrr.', '..rrrr..', '..rrrr..', '.rrrrrr.', 'rrr..rrr', 'rr....rr'], { r: '#ef5b4f' }),
+  'ic-toolbox': px16(['....gggg....', '...g....g...', 'dddddddddddd', 'rrrrrrrrrrrr', 'rrrrryyrrrrr', 'dddddyyddddd', 'rrrrrrrrrrrr', 'rrrrrrrrrrrr', 'dddddddddddd'],
+    { r: '#4f95c8', d: '#1b4466', g: '#b0b8c0', y: '#ffd23f' }),
+  'ic-book': px16(['dbbbbbbbbbb.', 'dbbbbbbbbbbb', 'dbbyyyyyybbb', 'dbbbbbbbbbbb', 'dbbyyyybbbbb', 'dbbbbbbbbbbb', 'dbbbbbbbbbbb', 'dbbbbbbbbbbb', 'dpppppppppp.', '.dddddddddd.'],
+    { b: '#8d5bd6', d: '#3f2370', y: '#ffd23f', p: '#f6f1e4' }),
+  'ic-devil': px16(['d..........d', 'dd........dd', '.drrrrrrrrd.', 'drrrrrrrrrrd', 'dryyrrrryyrd', 'drrrrrrrrrrd', 'drrkkkkkkrrd', 'drrkwkkwkrrd', '.drrrrrrrrd.', '..dddddddd..'],
+    { r: '#d9433a', d: '#7a1e14', y: '#ffe14f', k: '#2a0a06', w: '#ffffff' }),
+  'ic-bill': px16(['ddddddddddddd', 'dlgggggggggld', 'dggggdddggggd', 'dgggdllldgggd', 'dggggdddggggd', 'dlgggggggggld', 'ddddddddddddd'],
+    { g: '#5fbf6a', d: '#2c6e36', l: '#a8e6a8' }),
+  'ic-boom': px16(['.....r......', '..r..rr..r..', '...rrorrrr..', '..rooooor...', 'rrooyyyorrr.', '.royyyyyor..', '..oyyyyyorr.', '.rroyyyoor..', '...rooorr...', '..rr.rr..r..', '.r....r.....'],
+    { y: '#ffe14f', o: '#ff8a3c', r: '#e04a3a' }),
+  'ic-lock': px16(['...ssss...', '..s....s..', '..s....s..', '..s....s..', 'dddddddddd', 'dggggggggd', 'dgggkkgggd', 'dgggkkgggd', 'dggggkgggd', 'dggggggggd', 'dddddddddd'],
+    { g: '#e0b030', d: '#6b5210', s: '#b0b8c0', k: '#3a2a06' }),
+  'ic-party': px16(['......r..b..', '..y.......g.', '....b..y....', '.g....r...r.', '...yy...b...', '...yoy..g...', '..yoyy......', '.yoyy.......', 'yoyy........', 'oyy.........'],
+    { y: '#ffd23f', o: '#ff8a3c', r: '#ef5b4f', b: '#5aa9e6', g: '#5fd18b' }),
+  'ic-list': px16(['...cccc...', 'ddddccdddd', 'dbppppppbd', 'dbpllllpbd', 'dbppppppbd', 'dbplllppbd', 'dbppppppbd', 'dbpllllpbd', 'dbppppppbd', 'dbbbbbbbbd', 'dddddddddd'],
+    { b: '#b07a4a', d: '#5a3a20', p: '#f6f1e4', l: '#8fa6d8', c: '#b0b8c0' }),
+  'ic-trophy': px16(['..yyyyyyyy..', 'yyyyyyyyyyyy', 'y.yyyyyyyd.y', '.yyyyyyyyyd.', '...yyyyyd...', '....yyyd....', '.....yd.....', '.....yd.....', '...bbbbbb...', '..bbbbbbbb..'],
+    { y: '#ffd23f', d: '#b9820c', b: '#6b4426' }),
+  'ic-bulb': px16(['...yyyy...', '..yYYyyy..', '.yYyyyyyy.', '.yYyyyyyy.', '.yyyyyyyy.', '..yyyyyy..', '...yyyy...', '...gggg...', '...dddd...', '...gggg...', '....dd....'],
+    { y: '#ffe14f', Y: '#fff7c0', g: '#b0b8c0', d: '#6b7480' }),
+  'ic-sound': px16(['....s....w..', '...ss..w..w.', 'sssss...w..w', 'sssss...w..w', 'sssss...w..w', 'sssss...w..w', '...ss..w..w.', '....s....w..'],
+    { s: '#e6e6e6', w: '#7cc4ff' }),
+  'ic-mute': px16(['....s.......', '...ss.......', 'sssss.r...r.', 'sssss..r.r..', 'sssss...r...', 'sssss..r.r..', '...ss.r...r.', '....s.......'],
+    { s: '#e6e6e6', r: '#ef5b4f' }),
+  'ic-full': px16(['www....www', 'w........w', 'w........w', '..........', '..........', '..........', '..........', 'w........w', 'w........w', 'www....www'],
+    { w: '#e6e6e6' }),
+});
+const ICON_ART = {
+  dice: 'die-plain', clover: 'clover', note: 'note', spark: 'ic-spark', gift: 'ic-gift', ticket: 'voucher', check: 'ic-check',
+  x: 'ic-x', toolbox: 'ic-toolbox', book: 'ic-book', star: 'star', devil: 'ic-devil', money: 'ic-bill', boom: 'ic-boom',
+  lock: 'ic-lock', party: 'ic-party', list: 'ic-list', trophy: 'ic-trophy', bulb: 'ic-bulb', sound: 'ic-sound', mute: 'ic-mute', full: 'ic-full',
+};
+// Platzhalter wie :clover: im HTML werden zu Pixel-Icons
+const withIcons = html => html.replace(/:([a-z]+):/g, (m, n) => ICON_ART[n] ? `<span class="ic">${art(ICON_ART[n])}</span>` : m);
+
 const CHARM_ART = {
   snake: 'eye', spiesser: 'clover', stairs: 'stairs', gambler: 'dice2', fullhouse: 'house', moneybag: 'bag',
-  loaded: 'dice2', badluck: 'cloverGrey', highway: 'arrowBlue', highnum: 'house', odd: 'star', collector: 'star',
-  early: 'sun', lucky: 'mushroom', teacher: 'apple', fivehunter: 'star', recycler: 'arrowGreen', interest: 'piggy',
+  loaded: 'dice2', badluck: 'cloverGrey', highway: 'road', highnum: 'house', odd: 'star', collector: 'star',
+  early: 'sun', lucky: 'mushroom', teacher: 'apple', fivehunter: 'star', recycler: 'recycle', interest: 'piggy',
   growth: 'sprout', pairs: 'dice2',
 };
 const artCache = {};
@@ -486,36 +543,36 @@ const TUT_STEPS = [
     hl: '.block', on: 'score', when: () => G.phase === 'play' && G.rolled },
   { text: 'So werden Punkte berechnet: <span class="chipsc">Chips</span> × <span class="multc">Mult</span>. Chips = Grundwert der Kategorie + Augensumme. Darunter steht jeder Effekt, der ausgelöst hat.',
     hl: '.result', next: true, when: () => G.phase === 'play' && G.last },
-  { text: '<b>Wichtig:</b> Jede Kategorie darf nur <b>einmal pro Woche</b> benutzt werden (✓ = verbraucht). Heb dir starke Kategorien für schwere Runden auf! Schaffst du 63 Augen in Einser–Sechser, gibt es den <b>Oberen Bonus</b> (×2 Mult).',
+  { text: '<b>Wichtig:</b> Jede Kategorie darf nur <b>einmal pro Woche</b> benutzt werden (:check: = verbraucht). Heb dir starke Kategorien für schwere Runden auf! Schaffst du 63 Augen in Einser–Sechser, gibt es den <b>Oberen Bonus</b> (×2 Mult).',
     hl: '.block', next: true, when: () => G.phase === 'play' },
   { text: '<b>Rate bezahlt!</b> Du bekommst Geld: Grundbelohnung + $1 pro übrigem Wurf + Zinsen ($1 pro $5 gespart, max. $5). Sparen lohnt sich also!',
     hl: '.shopreward', next: true, when: inShop },
-  { text: 'Willkommen im <b>Shop</b>! Es gibt zwei Arten von Verbesserungen, die du an der Farbe erkennst: <b style="color:#c9a6ff">🍀 Glücksbringer</b> (lila, links) und <b style="color:#8cc8f0">🧰 Items</b> (blau, rechts). <b>Fahr mit der Maus über eine Karte</b>, um zu sehen, was sie macht.',
+  { text: 'Willkommen im <b>Shop</b>! Es gibt zwei Arten von Verbesserungen, die du an der Farbe erkennst: <b style="color:#c9a6ff">:clover: Glücksbringer</b> (lila, links) und <b style="color:#8cc8f0">:toolbox: Items</b> (blau, rechts). <b>Fahr mit der Maus über eine Karte</b>, um zu sehen, was sie macht.',
     hl: '.shopcols', next: true, when: inShop },
-  { text: '<b style="color:#c9a6ff">🍀 Glücksbringer</b> bleiben den <b>ganzen Run</b> und wirken bei <b>jedem Wurf</b>, zum Beispiel „+4 Mult für jede 1“. Du hast <b>5 Plätze</b> in der Leiste oben. Sie wirken von links nach rechts. Brauchst du Platz, verkaufst du einen für die Hälfte des Preises.',
+  { text: '<b style="color:#c9a6ff">:clover: Glücksbringer</b> bleiben den <b>ganzen Run</b> und wirken bei <b>jedem Wurf</b>, zum Beispiel „+4 Mult für jede 1“. Du hast <b>5 Plätze</b> in der Leiste oben. Sie wirken von links nach rechts. Brauchst du Platz, verkaufst du einen für die Hälfte des Preises.',
     hl: '.charmsec', next: true, when: inShop },
-  { text: '<b style="color:#8cc8f0">🧰 Items</b> wirken <b>einmal, sofort beim Kauf</b>. Es gibt vier Sorten:<br>📝 <b>Notizzettel</b> levelt eine Kategorie (mehr Chips und Mult)<br>🎲 <b>Würfel-Seite</b> ersetzt die niedrigste Seite eines Würfels, z. B. durch 6, 7 oder ★<br>✨ <b>Material</b> macht einen Würfel zu Gold, Glas oder Feuer<br>🎟️ <b>Gutschein</b> (selten) gibt dauerhaft mehr Würfe oder Nachwürfe',
+  { text: '<b style="color:#8cc8f0">:toolbox: Items</b> wirken <b>einmal, sofort beim Kauf</b>. Es gibt vier Sorten:<br>:note: <b>Notizzettel</b> levelt eine Kategorie (mehr Chips und Mult)<br>:dice: <b>Würfel-Seite</b> ersetzt die niedrigste Seite eines Würfels, z. B. durch 6, 7 oder :star:<br>:spark: <b>Material</b> macht einen Würfel zu Gold, Glas oder Feuer<br>:ticket: <b>Gutschein</b> (selten) gibt dauerhaft mehr Würfe oder Nachwürfe',
     hl: '.itemsec', next: true, when: inShop },
-  { text: '<b style="color:#f7b955">🎁 Glückspakete</b> sind verschlossen: Du kaufst das Paket, es platzt auf, und du suchst dir <b>gratis</b> eine Karte daraus aus (bei Mega-Paketen sogar zwei). Mehr Auswahl, aber du weißt vorher nicht genau, was drin ist.',
+  { text: '<b style="color:#f7b955">:gift: Glückspakete</b> sind verschlossen: Du kaufst das Paket, es platzt auf, und du suchst dir <b>gratis</b> eine Karte daraus aus (bei Mega-Paketen sogar zwei). Mehr Auswahl, aber du weißt vorher nicht genau, was drin ist.',
     hl: '.packsec', next: true, when: inShop },
-  { text: 'Hier unten siehst du <b>alle Seiten deiner Würfel</b>. 🎲- und ✨-Items verändern einen Würfel dauerhaft: Nach dem Kauf wählst du aus, welcher es bekommt. So baust du dir mit der Zeit deine eigenen Würfel.',
+  { text: 'Hier unten siehst du <b>alle Seiten deiner Würfel</b>. :dice:- und :spark:-Items verändern einen Würfel dauerhaft: Nach dem Kauf wählst du aus, welcher es bekommt. So baust du dir mit der Zeit deine eigenen Würfel.',
     hl: '.mydice', next: true, when: inShop },
   { text: '<b>Neu mischen</b> zeigt neue Angebote (wird jedes Mal $1 teurer). Mit <b>Weiter</b> geht es in die nächste Runde. Probier ruhig etwas zu kaufen!',
     hl: '.shopctrl', next: true, when: inShop },
   { text: '<b>Boss-Runde!</b> Jede Woche endet mit einem Boss, der eine Spezialregel hat. Sie steht links. Den Boss der Woche siehst du schon vorher, damit du planen kannst.',
     hl: '.boss', next: true, when: () => G.phase === 'play' && G.round === 3 },
-  { text: 'Das war das Tutorial. Viel Glück beim Abbezahlen! 🎲 Im <b>📚 Lexikon</b> links (oder Taste <b>L</b>) kannst du jederzeit nachschlagen, was Würfel, Glücksbringer und Pakete machen.',
+  { text: 'Das war das Tutorial. Viel Glück beim Abbezahlen! :dice: Im <b>:book: Lexikon</b> links (oder Taste <b>L</b>) kannst du jederzeit nachschlagen, was Würfel, Glücksbringer und Pakete machen.',
     next: true, when: () => G.phase === 'play' },
 ];
 // Tipps erscheinen einmalig, sobald die Situation zum ersten Mal eintritt (nur solange das Tutorial läuft)
 const TUT_TIPS = [
   { id: 'pickDie', text: '<b>Wähle einen Würfel</b>, der das Item bekommen soll. Du siehst alle Seiten jedes Würfels. Die <b>niedrigste</b> Seite wird ersetzt.',
     hl: '.dicelist', next: true, when: () => G.phase === 'shop' && G.shop.picking !== null },
-  { id: 'pack', text: '🎁 Das Paket ist offen! Klick bei einer Karte auf <b>Nehmen</b>, um sie gratis zu bekommen. Gefällt dir nichts, kannst du auch <b>Überspringen</b>.',
+  { id: 'pack', text: ':gift: Das Paket ist offen! Klick bei einer Karte auf <b>Nehmen</b>, um sie gratis zu bekommen. Gefällt dir nichts, kannst du auch <b>Überspringen</b>.',
     hl: '.packcards', next: true, when: () => G.phase === 'shop' && G.shop.pack && G.shop.picking === null },
-  { id: 'charm', text: 'Dein neuer <b style="color:#c9a6ff">🍀 Glücksbringer</b> sitzt jetzt oben in der Leiste. Ab dem nächsten Wurf siehst du in der Rechnung, wann er auslöst.',
+  { id: 'charm', text: 'Dein neuer <b style="color:#c9a6ff">:clover: Glücksbringer</b> sitzt jetzt oben in der Leiste. Ab dem nächsten Wurf siehst du in der Rechnung, wann er auslöst.',
     hl: '.charms', next: true, when: () => G.charms.length > 0 && calm() },
-  { id: 'note', text: '📝 Die Kategorie ist jetzt <b>Level 2</b>. Im Block siehst du ihre neuen Grundwerte (Chips × Mult).',
+  { id: 'note', text: ':note: Die Kategorie ist jetzt <b>Level 2</b>. Im Block siehst du ihre neuen Grundwerte (Chips × Mult).',
     hl: '.block', next: true, when: () => Object.values(G.levels).some(l => l > 1) && calm() },
 ];
 function inShop() { return G.phase === 'shop' && G.shop.picking === null && !G.shop.pack; }
@@ -793,10 +850,10 @@ function chooseCat(id) {
   } else {
     G.money += r.money;
     r.broken.forEach(i => G.dice[i].mat = null);
-    if (r.broken.length) r.log.push(`💥 ${r.broken.length} Glaswürfel zerbrochen`);
+    if (r.broken.length) r.log.push(`:boom: ${r.broken.length} Glaswürfel zerbrochen`);
     if (cat.n) {
       G.upperSum += r.sum;
-      if (!G.upperBonus && G.upperSum >= UPPER_BONUS_AT) { G.upperBonus = true; r.log.push('⭐ Oberer Bonus: ×2 Mult für den Rest der Woche!'); toast('⭐ Oberer Bonus erreicht!'); }
+      if (!G.upperBonus && G.upperSum >= UPPER_BONUS_AT) { G.upperBonus = true; r.log.push(':star: Oberer Bonus: ×2 Mult für den Rest der Woche!'); toast(':star: Oberer Bonus erreicht!'); }
     }
     activeCharms().filter(c => c.id === 'growth').forEach(c => c.n++);
   }
@@ -973,12 +1030,12 @@ const randomItems = (n, filter = () => true) =>
   Array.from({ length: n }, () => { const x = weightedPick(ITEMS.filter(filter)); return { kind: 'item', type: x.type, ...x.gen() }; });
 
 const PACKS = [
-  { id: 'charm',     icon: '🍀', name: 'Glücksbringer-Paket',      desc: '3 Glücksbringer, wähle 1', price: 6,  w: 3,   picks: 1, gen: () => randomCharms(3) },
-  { id: 'charmMega', icon: '🍀', name: 'Mega-Glücksbringer-Paket', desc: '5 Glücksbringer, wähle 2', price: 10, w: 0.7, picks: 2, gen: () => randomCharms(5) },
-  { id: 'note',      icon: '📝', name: 'Notizblock',               desc: '3 Notizzettel, wähle 1',   price: 4,  w: 3,   picks: 1, gen: () => randomItems(3, x => x.type === 'note') },
-  { id: 'noteMega',  icon: '📝', name: 'Dicker Notizblock',        desc: '5 Notizzettel, wähle 2',   price: 7,  w: 1,   picks: 2, gen: () => randomItems(5, x => x.type === 'note') },
-  { id: 'dice',      icon: '🎲', name: 'Würfelbeutel',             desc: '3 Würfel-Upgrades, wähle 1', price: 5, w: 2.5, picks: 1, gen: () => randomItems(3, x => x.type === 'face' || x.type === 'mat') },
-  { id: 'mixed',     icon: '🎁', name: 'Wundertüte',               desc: '4 zufällige Karten, wähle 1', price: 5, w: 2,  picks: 1,
+  { id: 'charm',     icon: ':clover:', name: 'Glücksbringer-Paket',      desc: '3 Glücksbringer, wähle 1', price: 6,  w: 3,   picks: 1, gen: () => randomCharms(3) },
+  { id: 'charmMega', icon: ':clover:', name: 'Mega-Glücksbringer-Paket', desc: '5 Glücksbringer, wähle 2', price: 10, w: 0.7, picks: 2, gen: () => randomCharms(5) },
+  { id: 'note',      icon: ':note:', name: 'Notizblock',               desc: '3 Notizzettel, wähle 1',   price: 4,  w: 3,   picks: 1, gen: () => randomItems(3, x => x.type === 'note') },
+  { id: 'noteMega',  icon: ':note:', name: 'Dicker Notizblock',        desc: '5 Notizzettel, wähle 2',   price: 7,  w: 1,   picks: 2, gen: () => randomItems(5, x => x.type === 'note') },
+  { id: 'dice',      icon: ':dice:', name: 'Würfelbeutel',             desc: '3 Würfel-Upgrades, wähle 1', price: 5, w: 2.5, picks: 1, gen: () => randomItems(3, x => x.type === 'face' || x.type === 'mat') },
+  { id: 'mixed',     icon: ':gift:', name: 'Wundertüte',               desc: '4 zufällige Karten, wähle 1', price: 5, w: 2,  picks: 1,
     gen: () => { const c = randomCharms(2); return shuffle([...c, ...randomItems(4 - c.length)]); } },
 ];
 
@@ -1074,10 +1131,11 @@ function nextRound() {
 const PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8], 7: [0, 2, 3, 4, 5, 6, 8] };
 function dieFace(v) {
   if (v === null) return '<div class="face">?</div>';
-  if (v === 'W') return '<div class="face">★</div>';
+  if (v === 'W') return `<div class="face face-star">${art('star')}</div>`;
   return Array.from({ length: 9 }, (_, k) => PIPS[v].includes(k) ? '<div class="pip"></div>' : '<div></div>').join('');
 }
-const faceLabel = f => f === 'W' ? '★' : f;
+const faceLabel = f => f === 'W' ? ':star:' : f;
+const faceText = f => f === 'W' ? 'Joker' : f; // für title-Attribute (dort keine Icons möglich)
 
 function renderDiceList(pickMode) {
   return `<div class="dicelist">${G.dice.map((d, i) => `
@@ -1108,7 +1166,7 @@ function renderBlock() {
     const lv = G.levels[cat.id];
     const used = G.used.has(cat.id);
     let val = `<span class="small">${cat.chips + cat.lvChips * (lv - 1)}×${cat.mult + cat.lvMult * (lv - 1)}</span>`;
-    if (used) val = '✓';
+    if (used) val = ':check:';
     else if (G.rolled && G.phase === 'play' && !G.animating) {
       const r = calc(cat, true);
       val = r.valid ? `<span class="valid">${fmt(r.total)}</span>` : '<span class="strike">streichen</span>';
@@ -1124,8 +1182,8 @@ function renderBlock() {
 function dieHTML(i) {
   const d = G.dice[i];
   return `<div class="die ${i === G.guardDie ? 'locked' : ''} ${d.mat || ''}" data-act="hold" data-v="${i}"
-    title="${i === G.guardDie ? 'Festgeklebt! · ' : ''}Seiten: ${d.faces.map(faceLabel).join(' ')}">
-    ${dieFace(d.value)}${i === G.guardDie ? '<div class="badge">🔒</div>' : ''}</div>`;
+    title="${i === G.guardDie ? 'Festgeklebt! · ' : ''}Seiten: ${d.faces.map(faceText).join(' ')}">
+    ${dieFace(d.value)}${i === G.guardDie ? '<div class="badge">:lock:</div>' : ''}</div>`;
 }
 
 // Gehaltene Würfel belegen die Fächer in der Reihenfolge, in der sie gehalten wurden
@@ -1168,7 +1226,7 @@ function renderPlay() {
   return `
     <div class="panel playpanel">
       <div class="scorebox">
-        <div><div class="small">${G.round === 3 ? '👹 ' + G.boss.name : '💸 ' + ROUND_NAMES[G.round - 1]}</div>
+        <div><div class="small">${G.round === 3 ? ':devil: ' + G.boss.name : ':money: ' + ROUND_NAMES[G.round - 1]}</div>
           <div class="big"><span class="debt-left">${fmt(left)}</span><span class="debt-of"> / ${fmt(G.target)}</span></div></div>
         <div class="bar hp"><div class="ghost" style="width:${pct}%"></div><div class="fill" style="width:${pct}%"></div></div>
         <div class="paid"><div class="small">Bezahlt</div><div class="big paid-num">${fmt(G.score)}</div></div>
@@ -1234,7 +1292,7 @@ function renderShop() {
   const cards = kind => s.offers.map((o, i) => o.kind === kind ? offerCard(o, buyButton(o, i)) : '').join('');
   return `
     <div class="panel shopreward">
-      <h2>Rate bezahlt! 🎉</h2>
+      <h2>Rate bezahlt! :party:</h2>
       <div>+$${s.reward} Belohnung · +$${s.left} übrige Würfe · +$${s.interest} Zinsen</div>
     </div>
     <div class="panel">
@@ -1244,17 +1302,17 @@ function renderShop() {
         : s.pack ? renderPack()
         : `<div class="shopcols">
              <section class="shopsec charmsec">
-               <div class="sechead"><span class="secicon">🍀</span><div><b>Glücksbringer</b>
+               <div class="sechead"><span class="secicon">:clover:</span><div><b>Glücksbringer</b>
                  <div class="small">Bleiben dauerhaft · wirken bei jedem Wurf · max. ${MAX_CHARMS}</div></div></div>
                <div class="shopgrid">${cards('charm')}</div>
              </section>
              <section class="shopsec itemsec">
-               <div class="sechead"><span class="secicon">🧰</span><div><b>Items</b>
+               <div class="sechead"><span class="secicon">:toolbox:</span><div><b>Items</b>
                  <div class="small">Einmalig · wirken sofort beim Kauf</div></div></div>
                <div class="shopgrid">${cards('item')}</div>
              </section>
              <section class="shopsec packsec">
-               <div class="sechead"><span class="secicon">🎁</span><div><b>Glückspakete</b>
+               <div class="sechead"><span class="secicon">:gift:</span><div><b>Glückspakete</b>
                  <div class="small">Verschlossen · öffnen und gratis Karten aussuchen</div></div></div>
                <div class="shopgrid">${cards('pack')}</div>
              </section>
@@ -1264,12 +1322,12 @@ function renderShop() {
              <button class="primary" data-act="next">Weiter →</button>
            </div>`}
     </div>
-    <div class="panel mydice"><h2>🎲 Deine Würfel</h2>${renderDiceList(false)}</div>`;
+    <div class="panel mydice"><h2>:dice: Deine Würfel</h2>${renderDiceList(false)}</div>`;
 }
 
 // ===================== Lexikon =====================
 let lexTab = null; // null = geschlossen
-const LEX_TABS = { dice: '🎲 Deine Würfel', upgrades: '✨ Würfel-Upgrades', charms: '🍀 Glücksbringer', packs: '🎁 Pakete', rules: '📋 Regeln' };
+const LEX_TABS = { dice: ':dice: Deine Würfel', upgrades: ':spark: Würfel-Upgrades', charms: ':clover: Glücksbringer', packs: ':gift: Pakete', rules: ':list: Regeln' };
 const MAT_INFO = {
   gold:  'Gibt <b>+$1</b> bei <b>jedem</b> Wurf, den du einträgst, egal ob er zählt. Lohnt sich früh im Run.',
   glass: '<b>×2 Mult</b>, wenn er zählt. Aber: Mit 1 zu 4 Chance <b>zerbricht</b> er danach und wird wieder ein normaler Würfel.',
@@ -1288,23 +1346,23 @@ function renderLexicon() {
         `Seiten: ${d.faces.map(f => `<span class="facechip">${faceLabel(f)}</span>`).join(' ')}${d.mat ? `<br>${MAT_INFO[d.mat]}` : ''}`)).join('')}</div>`;
   } else if (lexTab === 'upgrades') {
     body = `<p class="small">„Zählt“ heißt: Der Würfel gehört zur gewählten Kategorie. Bei Einser–Sechser zählen nur die passenden Würfel, bei allen anderen Kategorien alle 5.</p>
-      <h3>✨ Materialien</h3><div class="lex-list">${Object.keys(MATS).map(k => lexItem('die-' + k, MATS[k].name + 'würfel', 'Material', MAT_INFO[k])).join('')}</div>
-      <h3>🎲 Würfel-Seiten</h3><div class="lex-list">
+      <h3>:spark: Materialien</h3><div class="lex-list">${Object.keys(MATS).map(k => lexItem('die-' + k, MATS[k].name + 'würfel', 'Material', MAT_INFO[k])).join('')}</div>
+      <h3>:dice: Würfel-Seiten</h3><div class="lex-list">
         ${lexItem('face6', 'Glücks-Seite', 'Seite', 'Die <b>niedrigste</b> Seite eines Würfels wird zur <b>6</b>. Mehr hohe Zahlen = mehr Chips und leichter Päsche.')}
         ${lexItem('face7', '7er-Seite', 'Seite', 'Die niedrigste Seite wird zur <b>7</b>. Gibt viele Chips und verlängert Straßen (3-4-5-6-7), passt aber in kein Einser–Sechser-Feld.')}
-        ${lexItem('faceW', 'Joker-Seite ★', 'Seite', 'Die niedrigste Seite wird zum <b>★</b>. Der ★ zählt automatisch als die Zahl, die für die gewählte Kategorie am meisten bringt.')}
+        ${lexItem('faceW', 'Joker-Seite :star:', 'Seite', 'Die niedrigste Seite wird zum <b>Joker-Stern</b> :star:. Der Stern zählt automatisch als die Zahl, die für die gewählte Kategorie am meisten bringt.')}
       </div>
-      <h3>🎟️ Gutscheine</h3><div class="lex-list">
+      <h3>:ticket: Gutscheine</h3><div class="lex-list">
         ${lexItem('voucher', 'Extra-Nachwurf', 'Gutschein', 'Für immer <b>+1 Nachwurf</b> bei jedem Wurf.')}
         ${lexItem('voucher', 'Extra-Wurf', 'Gutschein', 'Für immer <b>+1 Wurf</b> pro Runde.')}
       </div>
-      <h3>📝 Notizzettel</h3><div class="lex-list">
+      <h3>:note: Notizzettel</h3><div class="lex-list">
         ${lexItem('note', 'Notizzettel', 'Item', 'Levelt eine Kategorie um 1: Sie bekommt dauerhaft mehr Grund-Chips und Mult. Das Level steht im Block.')}
       </div>`;
   } else if (lexTab === 'charms') {
     const owned = new Set(G.charms.map(c => c.id));
     body = `<p class="small">Glücksbringer wirken bei jedem Wurf, von links nach rechts. Du kannst bis zu ${MAX_CHARMS} gleichzeitig haben. Deine sind markiert.</p>
-      <div class="lex-list">${CHARMS.map(c => lexItem(CHARM_ART[c.id], c.name, owned.has(c.id) ? '✓ Besitzt du' : `$${c.price}`,
+      <div class="lex-list">${CHARMS.map(c => lexItem(CHARM_ART[c.id], c.name, owned.has(c.id) ? ':check: Besitzt du' : `$${c.price}`,
         c.desc(G.charms.find(x => x.id === c.id)), owned.has(c.id) ? 'owned' : '')).join('')}</div>`;
   } else if (lexTab === 'packs') {
     body = `<p class="small">Pakete kaufst du verschlossen. Beim Öffnen suchst du dir gratis Karten daraus aus.</p>
@@ -1315,11 +1373,11 @@ function renderLexicon() {
       <table class="lex-table"><tr><th>Kategorie</th><th>Bedingung</th><th>Chips × Mult</th><th>pro Level</th></tr>
         ${CATS.map(c => `<tr><td>${c.name} <span class="lv">Lv.${G.levels[c.id]}</span></td><td class="small">${CAT_RULES[c.id] || `nur die ${c.n}er zählen`}</td>
           <td>${c.chips} × ${c.mult}</td><td class="small">+${c.lvChips} / +${c.lvMult}</td></tr>`).join('')}</table>
-      <h3>👹 Bosse</h3><div class="lex-list">${BOSSES.map(b => `<div class="lex-item ${b.id === G.boss.id ? 'owned' : ''}"><div class="lex-art boss-icon">👹</div>
+      <h3>:devil: Bosse</h3><div class="lex-list">${BOSSES.map(b => `<div class="lex-item ${b.id === G.boss.id ? 'owned' : ''}"><div class="lex-art boss-icon">:devil:</div>
         <div><div class="lex-name">${b.name} ${b.id === G.boss.id ? '<span class="lex-tag">diese Woche</span>' : ''}</div><div class="lex-desc">${b.desc}</div></div></div>`).join('')}</div>`;
   }
   return `<div class="overlay" data-act="lexClose"><div class="panel lexpanel" data-act="noop">
-    <div class="lexhead"><h2>📚 Lexikon</h2><button data-act="lexClose">✕ Schließen</button></div>
+    <div class="lexhead"><h2>:book: Lexikon</h2><button data-act="lexClose">:x: Schließen</button></div>
     <div class="lextabs">${Object.entries(LEX_TABS).map(([k, l]) => `<button class="${k === lexTab ? 'primary' : ''}" data-act="lex" data-v="${k}">${l}</button>`).join('')}</div>
     <div class="lexbody">${body}</div></div></div>`;
 }
@@ -1330,10 +1388,10 @@ const CAT_RULES = {
 
 function renderOverlay() {
   if (G.phase === 'over') return `<div class="overlay"><div class="panel">
-    <h1>Pleite! 💸</h1><p>Das Casino hat dich in Woche ${G.week}, ${ROUND_NAMES[G.round - 1]} erwischt.</p>
+    <h1>Pleite! :money:</h1><p>Das Casino hat dich in Woche ${G.week}, ${ROUND_NAMES[G.round - 1]} erwischt.</p>
     <p>${fmt(G.score)} / ${fmt(G.target)} Punkte</p><button class="primary" data-act="restart">Neuer Run</button></div></div>`;
   if (G.phase === 'win') return `<div class="overlay"><div class="panel">
-    <h1>Schulden getilgt! 🏆</h1><p>Du hast alle ${WEEK_BASE.length} Wochen überlebt.</p>
+    <h1>Schulden getilgt! :trophy:</h1><p>Du hast alle ${WEEK_BASE.length} Wochen überlebt.</p>
     <button class="primary" data-act="restart">Neuer Run</button></div></div>`;
   return '';
 }
@@ -1342,7 +1400,7 @@ function renderTut() {
   const s = tutVisible();
   if (!s) return '';
   return `<div class="tut">
-    <div class="txt"><div class="small">${s.id ? '💡 Tipp' : `Tutorial ${tut.step + 1}/${TUT_STEPS.length}`}</div>${s.text}</div>
+    <div class="txt"><div class="small">${s.id ? ':bulb: Tipp' : `Tutorial ${tut.step + 1}/${TUT_STEPS.length}`}</div>${s.text}</div>
     <div class="btns">
       ${s.next ? '<button class="primary" data-act="tutNext">Weiter</button>' : ''}
       <button class="skip" data-act="tutSkip">Überspringen</button>
@@ -1386,7 +1444,7 @@ function render() {
   syncHoldOrder();
   const before = captureDieRects();
   const upper = Math.min(G.upperSum, UPPER_BONUS_AT);
-  document.getElementById('root').innerHTML = `
+  document.getElementById('root').innerHTML = withIcons(`
     <div class="app">
       <div class="panel">
         <h2>Lage</h2>
@@ -1395,15 +1453,15 @@ function render() {
         <div class="stat"><span>Geld</span><b class="money">$${G.money}</b></div>
         <div class="stat"><span>Würfe übrig</span><b>${G.throwsLeft}</b></div>
         <div class="stat"><span>Nachwürfe</span><b>${G.rerollsLeft}</b></div>
-        <div class="stat"><span>Oberer Bonus</span><b>${G.upperBonus ? '⭐ aktiv' : `${upper}/${UPPER_BONUS_AT}`}</b></div>
+        <div class="stat"><span>Oberer Bonus</span><b>${G.upperBonus ? ':star: aktiv' : `${upper}/${UPPER_BONUS_AT}`}</b></div>
         <div class="boss ${G.round === 3 ? 'active' : ''}">
           <b>${G.round === 3 ? 'Boss jetzt:' : 'Boss dieser Woche:'} ${G.boss.name}</b><br>${G.boss.desc}
         </div>
         <div class="btnrow">
-          <button data-act="tutRestart">📖 Tutorial</button>
-          <button data-act="mute">${muted ? '🔇' : '🔊'} Sound</button>
-          <button data-act="fullscreen">⛶ Vollbild</button>
-          <button class="lexbtn" data-act="lex" data-v="upgrades">📚 Lexikon</button>
+          <button data-act="tutRestart">:book: Tutorial</button>
+          <button data-act="mute">${muted ? ':mute:' : ':sound:'} Sound</button>
+          <button data-act="fullscreen">:full: Vollbild</button>
+          <button class="lexbtn" data-act="lex" data-v="upgrades">:book: Lexikon</button>
         </div>
         <p class="small">Prototyp · Shift+M = +$20 (Test)</p>
       </div>
@@ -1414,7 +1472,7 @@ function render() {
       </div>
       <div class="panel blockpanel">${renderBlock()}</div>
     </div>
-    ${renderOverlay()}${renderLexicon()}`;
+    ${renderOverlay()}${renderLexicon()}`);
   const s = tutVisible();
   if (s && s.hl) document.querySelector(s.hl)?.classList.add('tut-hl');
   playDieMoves(before);
@@ -1424,7 +1482,7 @@ function render() {
 let toastTimer;
 function toast(msg) {
   const t = document.getElementById('toast');
-  t.textContent = msg; t.classList.add('show');
+  t.innerHTML = withIcons(msg); t.classList.add('show');
   clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
 }
 
