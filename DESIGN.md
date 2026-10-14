@@ -41,6 +41,20 @@ jede Woche eine immer höhere Rate abbezahlen.
 - Bot-Test Normaler Run (simpler Bot, ~14.000 Runs): 12 % gewonnen, 17 % am Finalboss gescheitert,
   28 % schon am ersten Boss. Menschen spielen deutlich besser – trotzdem Woche 1 im Auge behalten.
 
+## Spielzeit (Schätzung)
+Aus Bot-Runs gezählt (Würfe, Nachwürfe, Wertungs-Schritte, Shop-Besuche, Pakete) × Animationszeiten aus dem Code
++ Denkzeit (5 s Kategorie wählen, 3 s pro Nachwurf, 25 s pro Shop-Besuch, 5 s pro Kauf).
+
+| | Geschaffter Run | Verlorener Run (Ø) |
+|---|---|---|
+| 4-Wochen-Modi | 11–15 min | 3–12 min |
+| Marathon (8 Wochen) | ~29 min | ~9 min |
+| Endlos (bis ca. Woche 8) | ~30 min | ~9 min |
+
+- Animationen „Schnell“ spart nur ~1 min pro Run: Die meiste Zeit ist Nachdenken und Shop.
+- Alle Modi freischalten: ca. **7–9 Stunden**. Alle 15 Modi gewinnen: ca. **13–17 Stunden**
+  (Annahme: Spieler gewinnt 3–5× so oft wie der simple Bot).
+
 ## Der eigene Kniff: Der Block
 - **Jede Kategorie darf pro Woche nur einmal benutzt werden.** Danach wird der Block zurückgesetzt.
 - 13 Kategorien, max. 12 Würfe pro Woche → man muss planen (Full House jetzt oder für den Boss aufheben?).
