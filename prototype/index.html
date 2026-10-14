@@ -342,6 +342,10 @@ h2{margin:0 0 .5rem;font-size:.875rem;text-transform:uppercase;letter-spacing:.0
 /* Zahlen gleich breit, damit hochzählende Werte nicht wackeln; Überschriften/Zahlen etwas kräftiger */
 h1,h2,h3,button,.mbtn,.enemy-name,.enemy-hp,.hs b,.card-name,.mode-name,.scorepop,.dmg,.stamp,.block .val,.tip-title,.lex-name{font-weight:800}
 .enemy-hp,.hs b,.block .val,.scorepop,.dmg,.float,.lastline,.sp-total{font-variant-numeric:tabular-nums}
+.confirmbox{max-width:28rem}
+.confirmbox p{line-height:1.5}
+.muststrike{color:#ffb3a8;font-weight:700}
+.mbtn.giveup{background:#5a3a2a;border-color:#a0644a;box-shadow:0 6px 0 #2e1a10;font-size:1.05rem}
 #toast{position:fixed;left:50%;top:1rem;transform:translateX(-50%);background:#000c;padding:.6rem 1rem;border-radius:.5rem;opacity:0;transition:opacity .3s;pointer-events:none;z-index:20}
 #toast.show{opacity:1}
 @media (max-width:1250px){.shopcols{grid-template-columns:1fr 1fr}.packsec{grid-column:1/-1}}
@@ -1024,13 +1028,15 @@ function calc(cat, preview) {
   return c;
 }
 
-function chooseCat(id) {
-  if (G.phase !== 'play' || !G.rolled || G.used.has(id)) return;
+function chooseCat(id, confirmed = false) {
+  if (G.phase !== 'play' || !G.rolled || G.used.has(id) || G.animating) return;
   if (!trAllows('score', id)) return;
   const cat = CAT_BY[id];
   let r = calc(cat, false);
   if (!r.valid) {
-    if (!confirm(`${cat.name} streichen (0 Punkte)?`)) return;
+    // Streichen erst nach Bestätigung im Spiel-Fenster
+    if (!confirmed) { G.pendingStrike = id; return render(); }
+    G.pendingStrike = null;
     r = { valid: false, total: 0, chips: 0, mult: 0, log: ['Gestrichen'] };
     if (has('badluck')) { G.money += 5; r.log.push('Pech gehabt: +$5'); }
   } else {
@@ -1427,6 +1433,9 @@ function playDieMoves(before) {
 }
 
 const pips = (total, on, cls = '') => Array.from({ length: Math.max(total, on) }, (_, i) => `<span class="pip-dot ${cls} ${i < on ? 'on' : ''}"></span>`).join('');
+// Nichts mehr gültig und keine Nachwürfe übrig -> man muss streichen
+const mustStrike = () => G.phase === 'play' && G.rolled && !G.animating && G.rerollsLeft <= 0
+  && CATS.every(c => G.used.has(c.id) || !calc(c, true).valid);
 function renderHud() {
   const shop = G.phase === 'shop', boss = isBossRound();
   const hpLeft = Math.max(0, G.target - G.score), pct = hpLeft / G.target * 100;
@@ -1477,7 +1486,8 @@ function renderPlay() {
         ${G.rolled
           ? `<button class="primary" data-act="roll" ${canReroll ? '' : 'disabled'}>Nachwürfeln (${G.rerollsLeft})</button>`
           : `<button class="primary" data-act="roll">Würfeln</button>`}
-        <span class="small">${G.rolled ? 'Würfel anklicken zum Halten · Kategorie im Block wählen' : `Leertaste = würfeln · 1–${G.dice.length} = halten`}</span>
+        <span class="small ${mustStrike() ? 'muststrike' : ''}">${mustStrike() ? 'Keine Kategorie passt mehr: Wähle im Block eine Kategorie zum <b>Streichen</b>.'
+          : G.rolled ? 'Würfel anklicken zum Halten · Kategorie im Block wählen' : `Leertaste = würfeln · 1–${G.dice.length} = halten`}</span>
         ${G.mode.peek && G.rolled && !G.animating && G.throwsLeft > 1 && G.peekNext
           ? `<div class="peek">:spark: Nächster Wurf: ${G.peekNext.map(f => `<span class="facechip">${faceLabel(f)}</span>`).join(' ')}</div>` : ''}
       </div>
@@ -1628,6 +1638,7 @@ const CAT_RULES = {
 const GAME_TITLE = 'KNIFFEL'; // Platzhalter-Name – einfach hier ändern (A–Z, Leerzeichen)
 let screen = 'menu';          // 'menu' | 'modes' | 'settings' | 'quit' | 'game'
 let selMode = 'normal';
+let giveUpAsk = false; // „Run aufgeben“ braucht einen zweiten Klick
 
 // Pixel-Schrift 5×7 (X = Pixel), Zeilen mit / getrennt
 const FONT = {
@@ -1724,6 +1735,7 @@ function renderMenu() {
       ${runActive() ? '<button class="mbtn play" data-act="menuContinue">Weiterspielen</button>' : ''}
       <button class="mbtn ${runActive() ? '' : 'play'}" data-act="menuPlay">${runActive() ? 'Neuer Run' : 'Spielen'}</button>
       <button class="mbtn" data-act="menuSettings">Einstellungen</button>
+      ${runActive() ? `<button class="mbtn giveup" data-act="giveUp">${giveUpAsk ? 'Wirklich aufgeben?' : 'Run aufgeben'}</button>` : ''}
       <button class="mbtn quit" data-act="menuQuit">Beenden</button>
     </div>
     <div class="menu-foot">Prototyp v0.1</div>
@@ -1770,11 +1782,21 @@ function animateModeSwitch() {
   arrow?.animate([{ transform: 'scale(1)' }, { transform: `translateX(${dir * 6}px) scale(.85)` }, { transform: 'scale(1)' }], { duration: 200 });
 }
 
-function goScreen(s) { screen = s; lexTab = null; render(); clack(0.25, 1400); }
+function goScreen(s) { screen = s; lexTab = null; giveUpAsk = false; render(); clack(0.25, 1400); }
 
 function renderOverlay() {
+  if (G.pendingStrike) {
+    const c = CAT_BY[G.pendingStrike];
+    return `<div class="overlay"><div class="panel confirmbox">
+      <h2>${c.name} streichen?</h2>
+      <p>Die Würfel passen nicht zu <b>${c.name}</b>. Wenn du streichst, gibt es <b>0 Schaden</b> und die Kategorie ist für diese Woche verbraucht.${has('badluck') ? '<br>Dein Glücksbringer „Pech gehabt“ gibt dir dafür <b>+$5</b>.' : ''}</p>
+      <div class="menu-btns row"><button data-act="strikeNo">Abbrechen</button><button class="primary" data-act="strikeYes">Streichen</button></div>
+      <div class="small">Enter = streichen · Esc = abbrechen</div>
+    </div></div>`;
+  }
   if (G.phase === 'over') return `<div class="overlay"><div class="panel">
-    <h1>Niederlage! :skull:</h1><p>Das Casino hat dich in <b>Woche ${G.week}${G.mode.endless ? '' : ' von ' + G.weeks}</b>, ${isBossRound() ? G.boss.name : ROUND_NAMES[G.round - 1]} erwischt.${G.mode.endless ? `<br>Dein Rekord: <b>Woche ${Math.ceil((progress.best.endlos || 0) / 3)}</b>` : ''}</p>
+    <h1>${G.gaveUp ? 'Aufgegeben' : 'Niederlage!'} :skull:</h1><p>${G.gaveUp ? `Du hast den Run in <b>Woche ${G.week}${G.mode.endless ? '' : ' von ' + G.weeks}</b> beendet.`
+      : `Das Casino hat dich in <b>Woche ${G.week}${G.mode.endless ? '' : ' von ' + G.weeks}</b>, ${isBossRound() ? G.boss.name : ROUND_NAMES[G.round - 1]} erwischt.`}${G.mode.endless ? `<br>Dein Rekord: <b>Woche ${Math.ceil((progress.best.endlos || 0) / 3)}</b>` : ''}</p>
     <p>${fmt(G.score)} / ${fmt(G.target)} Punkte · Bester Treffer: ${fmt(G.stats.bestHit)}</p><button class="primary" data-act="restart">Neuer Run</button> <button data-act="toMenu">Hauptmenü</button></div></div>`;
   if (G.phase === 'win' && G.mode.tutorial) return `<div class="overlay"><div class="panel">
     <h1>Tutorial geschafft! :trophy:</h1>
@@ -2026,6 +2048,14 @@ document.addEventListener('click', e => {
     menuContinue: () => goScreen('game'),
     menuSettings: () => goScreen('settings'),
     menuBack: () => goScreen('menu'),
+    strikeYes: () => { const id = G.pendingStrike; if (id) chooseCat(id, true); },
+    strikeNo: () => { G.pendingStrike = null; render(); },
+    giveUp: () => {
+      if (!giveUpAsk) { giveUpAsk = true; return render(); }
+      giveUpAsk = false;
+      G.phase = 'over'; G.gaveUp = true; recordResult(false);
+      goScreen('game');
+    },
     menuQuit: () => {
       if (document.fullscreenElement) document.exitFullscreen();
       window.close(); // klappt im Browser nur bei per Skript geöffneten Fenstern
@@ -2047,6 +2077,11 @@ document.addEventListener('keydown', e => {
     if (e.code === 'Enter' && isUnlocked(MODE_BY[selMode])) { newGame(selMode); G.started = true; return goScreen('game'); }
   }
   if (screen !== 'game') { if (e.code === 'Escape' && screen !== 'menu') goScreen('menu'); return; }
+  if (G.pendingStrike) {
+    if (e.code === 'Escape') { G.pendingStrike = null; render(); }
+    else if (e.code === 'Enter' || e.code === 'NumpadEnter') chooseCat(G.pendingStrike, true);
+    return;
+  }
   if (lexTab) { if (e.code === 'Escape' || e.code === 'KeyL') { lexTab = null; render(); } return; }
   if (e.code === 'Escape') return goScreen('menu');
   if (e.code === 'KeyL') { lexTab = 'upgrades'; return render(); }
