@@ -449,7 +449,6 @@ const stageOf = (week, round) => (week - 1) * 3 + round;
 function recordResult(won) {
   const id = G.mode.id, before = MODES.filter(isUnlocked).map(m => m.id);
   if (won) progress.wins[id] = (progress.wins[id] || 0) + 1;
-  if (won && G.mode.tutorial) { tut.active = false; try { localStorage.setItem('tutDone', '1'); } catch (e) {} }
   progress.best[id] = Math.max(progress.best[id] || 0, won ? 999 : stageOf(G.week, G.round));
   saveProgress();
   G.newlyUnlocked = MODES.filter(m => isUnlocked(m) && !before.includes(m.id));
@@ -525,7 +524,8 @@ const ITEM_TYPES = {
   voucher: { icon: ':ticket:', label: 'Gutschein' },
 };
 const ITEMS = [
-  { type: 'note', w: 5, gen: () => { const cat = pick(CATS); return { name: cat.name, art: 'note', desc: `${cat.name} +1 Level (+${cat.lvChips} Chips, +${cat.lvMult} Mult)`, price: 3, buy: () => G.levels[cat.id]++ }; } },
+  // Im Tutorial-Run nie „Vierer“ leveln, sonst gewinnt der vorbereitete Vierer-Wurf die Runde zu früh
+  { type: 'note', w: 5, gen: () => { const cat = pick(CATS.filter(c => !(G && G.mode.tutorial && c.id === 'fours'))); return { name: cat.name, art: 'note', desc: `${cat.name} +1 Level (+${cat.lvChips} Chips, +${cat.lvMult} Mult)`, price: 3, buy: () => G.levels[cat.id]++ }; } },
   { type: 'face', w: 2, gen: () => ({ name: 'Glücks-Seite', art: 'face6', desc: 'Die niedrigste Seite eines Würfels wird zur 6', price: 4, die: d => replaceLowest(d, 6) }) },
   { type: 'face', w: 2, gen: () => ({ name: '7er-Seite', art: 'face7', desc: 'Die niedrigste Seite eines Würfels wird zur 7', price: 5, die: d => replaceLowest(d, 7) }) },
   { type: 'face', w: 1, gen: () => ({ name: 'Joker-Seite', art: 'faceW', desc: 'Die niedrigste Seite eines Würfels wird zum Joker-Stern (zählt als beste Zahl)', price: 8, die: d => replaceLowest(d, 'W') }) },
@@ -737,73 +737,8 @@ const CHARM_ART = {
 const artCache = {};
 const art = key => artCache[key] || (artCache[key] = (ART[key] || ART.clover)().svg());
 
-// ===================== Tutorial =====================
-// Jeder Schritt: text, hl = hervorgehobenes Element, on = Aktion, die weiterschaltet,
-// next = "Weiter"-Knopf, when = Schritt wird erst angezeigt, wenn die Bedingung stimmt.
-const TUT_STEPS = [
-  { text: '<b>Willkommen!</b> Du kämpfst dich mit Würfeln durch das Casino. Jede Runde wartet ein <b>Gegner</b>: Jeder Wurf macht Schaden an seinen <b style="color:#ff7a6b">Lebenspunkten</b>. Ist die Leiste leer, ist er besiegt. Schaffst du das nicht, ist der Run vorbei. Ein Run hat 4 Wochen mit je 3 Runden, am Ende wartet der <b>Casinobesitzer</b> als Finalboss.',
-    hl: '.scorebox', next: true },
-  { text: 'Drück <b>Würfeln</b> (oder die Leertaste).', hl: '[data-act=roll]', on: 'roll' },
-  { text: 'Klick Würfel an (oder Taste 1–5), um sie zu <b>halten</b>: Sie wandern in den <b>Halteplatz</b>. Nochmal klicken legt sie zurück. Dann <b>Nachwürfeln</b>: Nur die Würfel auf dem Tisch werden neu geworfen. Das geht 2× pro Wurf.',
-    hl: '.holdbar', on: 'reroll', next: true },
-  { text: 'Rechts im <b>Block</b> siehst du, wie viele Punkte jede Kategorie mit deinen Würfeln gerade bringt. <span style="color:var(--good)">Grün</span> = gültig. Klick eine an, um den Wurf einzutragen.',
-    hl: '.block', on: 'score', when: () => G.phase === 'play' && G.rolled },
-  { text: 'So werden Punkte berechnet: <span class="chipsc">Chips</span> × <span class="multc">Mult</span>. Chips = Grundwert der Kategorie + Augensumme. Fahr über „Letzter Wurf“, um jeden Effekt zu sehen, der ausgelöst hat.',
-    hl: '.lastline', next: true, when: () => G.phase === 'play' && G.last },
-  { text: '<b>Wichtig:</b> Jede Kategorie darf nur <b>einmal pro Woche</b> benutzt werden (:check: = verbraucht). Heb dir starke Kategorien für schwere Runden auf! Schaffst du 63 Augen in Einser–Sechser, gibt es den <b>Oberen Bonus</b> (×2 Mult).',
-    hl: '.block', next: true, when: () => G.phase === 'play' },
-  { text: '<b>Gegner besiegt!</b> Als Beute bekommst du Geld: Grundbelohnung + $1 pro übrigem Wurf + Zinsen ($1 pro $5 gespart, max. $5). Sparen lohnt sich also!',
-    hl: '.shopreward', next: true, when: inShop },
-  { text: 'Willkommen im <b>Shop</b>! Es gibt zwei Arten von Verbesserungen, die du an der Farbe erkennst: <b style="color:#c9a6ff">:clover: Glücksbringer</b> (lila, links) und <b style="color:#8cc8f0">:toolbox: Items</b> (blau, rechts). <b>Fahr mit der Maus über eine Karte</b>, um zu sehen, was sie macht.',
-    hl: '.shopcols', next: true, when: inShop },
-  { text: '<b style="color:#c9a6ff">:clover: Glücksbringer</b> bleiben den <b>ganzen Run</b> und wirken bei <b>jedem Wurf</b>, zum Beispiel „+4 Mult für jede 1“. Du hast <b>5 Plätze</b> in der Leiste oben. Sie wirken von links nach rechts. Brauchst du Platz, verkaufst du einen für die Hälfte des Preises.',
-    hl: '.charmsec', next: true, when: inShop },
-  { text: '<b style="color:#8cc8f0">:toolbox: Items</b> wirken <b>einmal, sofort beim Kauf</b>. Es gibt vier Sorten:<br>:note: <b>Notizzettel</b> levelt eine Kategorie (mehr Chips und Mult)<br>:dice: <b>Würfel-Seite</b> ersetzt die niedrigste Seite eines Würfels, z. B. durch 6, 7 oder :star:<br>:spark: <b>Material</b> macht einen Würfel zu Gold, Glas oder Feuer<br>:ticket: <b>Gutschein</b> (selten) gibt dauerhaft mehr Würfe oder Nachwürfe',
-    hl: '.itemsec', next: true, when: inShop },
-  { text: '<b style="color:#f7b955">:gift: Glückspakete</b> sind verschlossen: Du kaufst das Paket, es platzt auf, und du suchst dir <b>gratis</b> eine Karte daraus aus (bei Mega-Paketen sogar zwei). Mehr Auswahl, aber du weißt vorher nicht genau, was drin ist.',
-    hl: '.packsec', next: true, when: inShop },
-  { text: 'Hier unten siehst du <b>alle Seiten deiner Würfel</b>. :dice:- und :spark:-Items verändern einen Würfel dauerhaft: Nach dem Kauf wählst du aus, welcher es bekommt. So baust du dir mit der Zeit deine eigenen Würfel.',
-    hl: '.mydice', next: true, when: inShop },
-  { text: '<b>Neu mischen</b> zeigt neue Angebote (wird jedes Mal $1 teurer). Mit <b>Weiter</b> geht es in die nächste Runde. Probier ruhig etwas zu kaufen!',
-    hl: '.shopctrl', next: true, when: inShop },
-  { text: '<b>Boss-Runde!</b> Jede Woche endet mit einem Boss, der eine Spezialregel hat. Sie steht unter dem Gegner. Den Boss der Woche siehst du schon vorher, damit du planen kannst.',
-    hl: '.boss', next: true, when: () => G.phase === 'play' && G.round === 3 },
-  { text: 'Das war das Tutorial. Viel Glück beim Abbezahlen! :dice: Im <b>:book: Lexikon</b> rechts oben (oder Taste <b>L</b>) kannst du jederzeit nachschlagen, was Würfel, Glücksbringer und Pakete machen.',
-    next: true, when: () => G.phase === 'play' },
-];
-// Tipps erscheinen einmalig, sobald die Situation zum ersten Mal eintritt (nur solange das Tutorial läuft)
-const TUT_TIPS = [
-  { id: 'pickDie', text: '<b>Wähle einen Würfel</b>, der das Item bekommen soll. Du siehst alle Seiten jedes Würfels. Die <b>niedrigste</b> Seite wird ersetzt.',
-    hl: '.dicelist', next: true, when: () => G.phase === 'shop' && G.shop.picking !== null },
-  { id: 'pack', text: ':gift: Das Paket ist offen! Klick bei einer Karte auf <b>Nehmen</b>, um sie gratis zu bekommen. Gefällt dir nichts, kannst du auch <b>Überspringen</b>.',
-    hl: '.packcards', next: true, when: () => G.phase === 'shop' && G.shop.pack && G.shop.picking === null },
-  { id: 'charm', text: 'Dein neuer <b style="color:#c9a6ff">:clover: Glücksbringer</b> sitzt jetzt oben in der Leiste. Ab dem nächsten Wurf siehst du in der Rechnung, wann er auslöst.',
-    hl: '.charms', next: true, when: () => G.charms.length > 0 && calm() },
-  { id: 'note', text: ':note: Die Kategorie ist jetzt <b>Level 2</b>. Im Block siehst du ihre neuen Grundwerte (Chips × Mult).',
-    hl: '.block', next: true, when: () => Object.values(G.levels).some(l => l > 1) && calm() },
-];
+// Shop ist offen, ohne Würfel-Auswahl und ohne offenes Paket
 function inShop() { return G.phase === 'shop' && G.shop.picking === null && !G.shop.pack; }
-const calm = () => G.phase !== 'shop' || inShop(); // kein Würfel-Auswählen und kein offenes Paket
-const newTut = () => ({ step: 0, active: true, tipsDone: new Set() });
-let tut = newTut();
-try { if (localStorage.getItem('tutDone')) tut.active = false; } catch (e) {}
-const tutCur = () => tut.active ? TUT_STEPS[tut.step] : null;
-const tutVisible = () => {
-  const s = tutCur();
-  if (!s) return null;
-  if (!s.when || s.when()) return s;
-  return TUT_TIPS.find(t => !tut.tipsDone.has(t.id) && t.when()) || null;
-};
-function tutAdvance() {
-  if (++tut.step >= TUT_STEPS.length) {
-    tut.active = false;
-    try { localStorage.setItem('tutDone', '1'); } catch (e) {}
-  }
-}
-function tutEvent(name) {
-  if (G.mode.tutorial) return; const s = tutVisible(); if (s && s === tutCur() && s.on === name) tutAdvance(); }
-function tutNext() { const s = tutVisible(); if (s && s.id) tut.tipsDone.add(s.id); else tutAdvance(); render(); }
-function tutSkip() { tut.step = TUT_STEPS.length - 1; tutAdvance(); render(); }
 
 // ===================== Spielzustand =====================
 let G;
@@ -974,14 +909,14 @@ function endRollAnim() {
 
 function onRoll() {
   if (G.phase !== 'play') return;
-  if (!G.rolled) { if (!trAllows('roll')) return; rollDice(true); G.rolled = true; tutEvent('roll'); trEvent('roll'); }
+  if (!G.rolled) { if (!trAllows('roll')) return; rollDice(true); G.rolled = true; trEvent('roll'); }
   else {
     if (G.rerollsLeft <= 0 || G.dice.every(d => d.held)) return;
     if (!trAllows('reroll')) return;
     G.rerollsLeft--; G.rerollsUsed++;
     activeCharms().filter(c => c.id === 'gambler').forEach(c => c.n++);
     rollDice(false);
-    tutEvent('reroll'); trEvent('reroll');
+    trEvent('reroll');
   }
   render();
 }
@@ -1099,7 +1034,7 @@ function chooseCat(id) {
   G.throwsLeft--;
   G.last = { name: cat.name, ...r };
   G.stats.bestHit = Math.max(G.stats.bestHit, r.total);
-  tutEvent('score'); trEvent('score');
+  trEvent('score');
   // Erst die Wertungs-Animation abspielen, danach geht das Spiel weiter
   playScoreAnim(cat, r, prevScore, () => {
     if (G.score >= G.target) return winRound();
@@ -1319,11 +1254,6 @@ function genOffers() {
   if (G.mode.packsOnly) return void (G.shop.offers = [0, 1, 2, 3].map(() => packOffer(weightedPick(PACKS))));
   const charms = G.mode.dieShop ? [] : randomCharms(2);
   let picks = [weightedPick(ITEMS), weightedPick(ITEMS)];
-  // Im ersten Tutorial-Shop gibt es garantiert einen Notizzettel und ein Würfel-Item, damit man beides kennenlernt
-  if (tut.active && !G.tutShopSeen) {
-    G.tutShopSeen = true;
-    picks = [ITEMS.find(x => x.type === 'note'), pick(ITEMS.filter(x => x.type === 'face' || x.type === 'mat'))];
-  }
   if (G.mode.dieShop) picks = [0, 1, 2, 3].map(() => weightedPick(ITEMS.filter(x => x.type !== 'note')));
   const items = picks.map(x => ({ kind: 'item', type: x.type, ...x.gen() }));
   const packs = G.mode.dieShop ? [packOffer(PACKS.find(p => p.id === 'dice'))] : [0, 1].map(() => packOffer(weightedPick(PACKS)));
@@ -1735,7 +1665,6 @@ function renderMenu() {
       <div class="set-row"><span>Lautstärke</span><input type="range" min="0" max="100" value="${Math.round(settings.volume * 100)}" data-set="volume"><b class="vol">${Math.round(settings.volume * 100)}%</b></div>
       <div class="set-row"><span>Animationen</span><div class="seg">${seg('anim', 'normal', 'Normal')}${seg('anim', 'fast', 'Schnell')}${seg('anim', 'off', 'Aus')}</div></div>
       <div class="set-row"><span>Vollbild</span><button data-act="fullscreen">:full: Umschalten</button></div>
-      <div class="set-row"><span>Tutorial</span><button data-act="tutReset">Beim nächsten Spiel wieder zeigen</button></div>
       <button class="mbtn" data-act="menuBack">Zurück</button>
     </div></div>`;
   }
@@ -1946,15 +1875,7 @@ function renderTrBox() {
 }
 
 function renderTut() {
-  if (G.mode.tutorial) return renderTrBox();
-  const s = tutVisible();
-  if (!s) return '';
-  return `<div class="tut">
-    <div class="txt"><div class="small">${s.id ? ':bulb: Tipp' : `Tutorial ${tut.step + 1}/${TUT_STEPS.length}`}</div>${s.text}</div>
-    <div class="btns">
-      ${s.next ? '<button class="primary" data-act="tutNext">Weiter</button>' : ''}
-      <button class="skip" data-act="tutSkip">Überspringen</button>
-    </div></div>`;
+  return G.mode.tutorial ? renderTrBox() : '';
 }
 
 // ===================== Tooltip & Karten-Neigen =====================
@@ -2011,7 +1932,7 @@ function render() {
       <div class="panel blockpanel">${renderBlock()}</div>
     </div>
     ${renderOverlay()}${renderLexicon()}`);
-  const s = G.mode.tutorial ? trVisible() : tutVisible();
+  const s = G.mode.tutorial ? trVisible() : null;
   if (s && s.hl) document.querySelector(s.hl)?.classList.add('tut-hl');
   playDieMoves(before);
   // Geld geändert? -> fliegende +$ / −$ Zahl an der Münze
@@ -2074,8 +1995,6 @@ document.addEventListener('click', e => {
     shopReroll, next: () => { if (trAllows('next')) { trEvent('next'); nextRound(); } },
     trNext: () => { const st = trStep(); if (st && st.next) { trAdvance(); render(); } },
     startNormal: () => { newGame('normal'); G.started = true; render(); }, restart: () => { newGame(G.mode.id); G.started = true; render(); },
-    tutNext, tutSkip,
-    tutRestart: () => { tut = newTut(); render(); },
     fullscreen: () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.(),
     lex: () => { lexTab = v; render(); }, lexClose: () => { lexTab = null; render(); },
     mute: () => { settings.sound = !settings.sound; saveSettings(); render(); },
@@ -2101,7 +2020,6 @@ document.addEventListener('click', e => {
       settings[k] = typeof settings[k] === 'boolean' ? v === 'true' : v;
       saveSettings(); render(); clack(0.3);
     },
-    tutReset: () => { try { localStorage.removeItem('tutDone'); } catch (e) {} tut = newTut(); toast('Tutorial wird beim nächsten Spiel wieder gezeigt'); },
   };
   actions[el.dataset.act]?.();
 });
