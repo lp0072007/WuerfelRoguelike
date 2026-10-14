@@ -39,8 +39,35 @@ h2{margin:0 0 .5rem;font-size:.875rem;text-transform:uppercase;letter-spacing:.0
 .charm.disabled{opacity:.35;filter:grayscale(1)}
 .scorebox{display:flex;gap:1rem;align-items:center;flex-wrap:wrap}
 .scorebox .big{font-size:2rem;font-weight:800}
-.bar{height:.65rem;background:rgba(255,255,255,.1);border-radius:.4rem;overflow:hidden;flex:1;min-width:7rem}
-.bar>div{height:100%;background:var(--good);transition:width .4s}
+.debt-of{font-size:1rem;color:var(--muted);font-weight:600}
+.paid{text-align:right}
+.paid .big{font-size:1.3rem;color:var(--muted)}
+/* Lebensleiste der Rate: rot = Restschuld, gelb = gerade abgezogener Schaden (läuft nach) */
+.bar.hp{position:relative;height:1.1rem;flex:1;min-width:7rem;border-radius:.5rem;overflow:hidden;
+  background:rgba(0,0,0,.45);border:2px solid rgba(0,0,0,.6);box-shadow:inset 0 2px 4px rgba(0,0,0,.6)}
+.hp>div{position:absolute;left:0;top:0;bottom:0}
+.hp .ghost{background:#ffe9a0;transition:width .7s .35s ease-out}
+.hp .fill{background:linear-gradient(#ff7a6b,#d23a2c 60%,#a5281d);transition:width .25s ease-out}
+/* Effekt-Ebene */
+#fx{position:fixed;inset:0;pointer-events:none;z-index:25}
+.float{position:absolute;font-weight:900;font-size:1.3rem;white-space:nowrap;text-shadow:0 2px 0 rgba(0,0,0,.6),0 0 6px rgba(0,0,0,.5)}
+.f-chips{color:#7cc4ff}.f-mult{color:#ff7a6b}.f-xmult{color:#ff4fd8;font-size:1.55rem}.f-money{color:var(--accent)}
+.f-crit{color:#ffe14f;font-size:1.8rem;letter-spacing:.05em}
+.controls{position:relative}
+.scorepop{position:absolute;left:50%;top:50%;z-index:5;padding:.4rem .9rem;border-radius:.8rem;text-align:center;white-space:nowrap;
+  background:rgba(10,20,16,.92);border:2px solid var(--accent);box-shadow:0 8px 24px rgba(0,0,0,.6);transform:translate(-50%,-50%)}
+.scorepop.struck{border-color:var(--muted);color:var(--muted)}
+.sp-name{font-size:.75rem;font-weight:800;text-transform:uppercase;letter-spacing:.1em;color:var(--accent)}
+.sp-calc{display:flex;align-items:center;justify-content:center;gap:.4rem;font-size:1.5rem;font-weight:900}
+.sp-chips,.sp-mult{display:inline-block;min-width:2.6rem;padding:.05rem .45rem;border-radius:.4rem;color:#fff}
+.sp-chips{background:#2f7fc4}.sp-mult{background:#d23a2c}
+.sp-total{display:inline-block;color:var(--accent);font-size:1.8rem}
+.dmg{position:absolute;font-weight:900;font-size:2.4rem;color:#fff;white-space:nowrap;
+  text-shadow:0 3px 0 #a5281d,0 0 10px rgba(255,80,60,.8),0 0 2px #000}
+.dmg.crit{font-size:3.4rem;color:#ffe14f;text-shadow:0 4px 0 #b3401a,0 0 16px rgba(255,200,60,.9),0 0 2px #000}
+.hitflash{position:absolute;inset:0;background:radial-gradient(circle at 50% 15%,rgba(255,80,60,.9),rgba(255,40,40,.2) 60%,transparent)}
+.stamp{position:absolute;left:50%;top:42%;padding:.3rem 1.4rem;font-size:4rem;font-weight:900;letter-spacing:.06em;color:#5fd18b;
+  border:.4rem solid #5fd18b;border-radius:1rem;background:rgba(8,30,18,.75);text-shadow:0 3px 0 #1d5a34}
 .dicerow{display:flex;gap:calc(var(--die)*.22);justify-content:center;align-items:center;flex-wrap:wrap}
 .tray{position:relative;overflow:hidden;flex:1;min-height:calc(var(--die)*1.6);border-radius:1.1rem;margin-top:.75rem;padding:calc(var(--die)*.25) .6rem;
   background:radial-gradient(ellipse at 50% 40%,#1d6a4e,#0d3626 80%);
@@ -179,6 +206,7 @@ h2{margin:0 0 .5rem;font-size:.875rem;text-transform:uppercase;letter-spacing:.0
 <div id="root"></div>
 <div id="toast"></div>
 <div id="tip"></div>
+<div id="fx"></div>
 <script>
 // ===================== Hilfsfunktionen =====================
 const rnd = n => Math.floor(Math.random() * n);
@@ -431,7 +459,7 @@ const art = key => artCache[key] || (artCache[key] = (ART[key] || ART.clover)().
 // Jeder Schritt: text, hl = hervorgehobenes Element, on = Aktion, die weiterschaltet,
 // next = "Weiter"-Knopf, when = Schritt wird erst angezeigt, wenn die Bedingung stimmt.
 const TUT_STEPS = [
-  { text: '<b>Willkommen!</b> Du schuldest dem Würfel-Casino Geld. Jede Runde musst du ein <b>Punkteziel</b> erreichen, sonst ist der Run vorbei. Ein Run hat 8 Wochen mit je 3 Runden.',
+  { text: '<b>Willkommen!</b> Du schuldest dem Würfel-Casino Geld. Jede Runde musst du eine <b>Rate</b> abbezahlen: Jeder Wurf macht Schaden an der <b style="color:#ff7a6b">roten Leiste</b>. Ist sie leer, ist die Rate bezahlt. Schaffst du das nicht, ist der Run vorbei. Ein Run hat 8 Wochen mit je 3 Runden.',
     hl: '.scorebox', next: true },
   { text: 'Drück <b>Würfeln</b> (oder die Leertaste).', hl: '[data-act=roll]', on: 'roll' },
   { text: 'Klick Würfel an (oder Taste 1–5), um sie zu <b>halten</b>: Sie wandern in den <b>Halteplatz</b>. Nochmal klicken legt sie zurück. Dann <b>Nachwürfeln</b>: Nur die Würfel auf dem Tisch werden neu geworfen. Das geht 2× pro Wurf.',
@@ -703,25 +731,34 @@ function calc(cat, preview) {
   const c = {
     cat, preview, vals: ev.vals, counted: ev.counted, countedVals: ev.counted.map(i => ev.vals[i]),
     chips: cat.chips + cat.lvChips * (lv - 1), mult: cat.mult + cat.lvMult * (lv - 1),
-    money: 0, log: [], broken: [], sum: ev.sum,
+    money: 0, log: [], broken: [], sum: ev.sum, steps: [],
   };
+  c.base = { chips: c.chips, mult: c.mult };
+  // Jeder Schritt merkt sich den Zwischenstand, damit die Wertungs-Animation ihn nachspielen kann
+  const step = (s, kind) => c.steps.push({ ...s, kind, chips: c.chips, mult: c.mult });
+  const kindOf = t => t.includes('×') ? 'xmult' : t.includes('Chips') ? 'chips' : t.includes('$') ? 'money' : 'mult';
   c.log.push(`${cat.name} Lv.${lv}: ${c.chips} Chips × ${c.mult} Mult`);
   let s = 0;
-  for (const i of c.counted) { let x = ev.vals[i]; if (bossIs('cashier') && x % 2 === 0) x = 0; s += x; }
-  c.chips += s; c.log.push(`Augen: +${s} Chips`);
+  for (const i of c.counted) {
+    let x = ev.vals[i];
+    if (bossIs('cashier') && x % 2 === 0) x = 0;
+    s += x; c.chips += x;
+    step({ type: 'die', i, text: `+${x}` }, 'chips');
+  }
+  c.log.push(`Augen: +${s} Chips`);
   for (const i of c.counted) {
     const m = G.dice[i].mat;
-    if (m === 'fire') { c.mult += 4; c.log.push('Feuerwürfel: +4 Mult'); }
-    if (m === 'glass') { c.mult *= 2; c.log.push('Glaswürfel: ×2 Mult'); if (!preview && Math.random() < 0.25) c.broken.push(i); }
+    if (m === 'fire') { c.mult += 4; c.log.push('Feuerwürfel: +4 Mult'); step({ type: 'die', i, text: '+4 Mult' }, 'mult'); }
+    if (m === 'glass') { c.mult *= 2; c.log.push('Glaswürfel: ×2 Mult'); step({ type: 'die', i, text: '×2 Mult' }, 'xmult'); if (!preview && Math.random() < 0.25) c.broken.push(i); }
   }
-  const gold = G.dice.filter(d => d.mat === 'gold').length;
-  if (gold) { c.money += gold; c.log.push(`Goldwürfel: +$${gold}`); }
+  G.dice.forEach((d, i) => { if (d.mat === 'gold') { c.money++; step({ type: 'die', i, text: '+$1' }, 'money'); } });
+  if (c.money) c.log.push(`Goldwürfel: +$${c.money}`);
   for (const inst of activeCharms()) {
     const def = CHARM_BY[inst.id];
     const r = def.apply && def.apply(c, inst);
-    if (r) c.log.push(`${def.name}: ${r}`);
+    if (r) { c.log.push(`${def.name}: ${r}`); step({ type: 'charm', idx: G.charms.indexOf(inst), text: r }, kindOf(r)); }
   }
-  if (G.upperBonus) { c.mult *= 2; c.log.push('Oberer Bonus: ×2 Mult'); }
+  if (G.upperBonus) { c.mult *= 2; c.log.push('Oberer Bonus: ×2 Mult'); step({ type: 'bonus', text: 'Oberer Bonus ×2' }, 'xmult'); }
   c.valid = true;
   c.total = Math.floor(c.chips * c.mult);
   return c;
@@ -745,15 +782,153 @@ function chooseCat(id) {
     }
     activeCharms().filter(c => c.id === 'growth').forEach(c => c.n++);
   }
+  const prevScore = G.score;
   G.score += r.total;
   G.used.add(id);
   G.throwsLeft--;
   G.last = { name: cat.name, ...r };
   tutEvent('score');
-  if (G.score >= G.target) return winRound();
-  if (G.throwsLeft <= 0) { G.phase = 'over'; return render(); }
-  newThrow();
-  render();
+  // Erst die Wertungs-Animation abspielen, danach geht das Spiel weiter
+  playScoreAnim(cat, r, prevScore, () => {
+    if (G.score >= G.target) return winRound();
+    if (G.throwsLeft <= 0) { G.phase = 'over'; return render(); }
+    newThrow();
+    render();
+  });
+}
+
+// ===================== Wertungs-Animation =====================
+const fx = document.getElementById('fx');
+const bump = (el, s = 1.25) => el && el.animate([{ transform: 'scale(1)' }, { transform: `scale(${s})` }, { transform: 'scale(1)' }], { duration: 220 });
+
+function floatText(el, text, cls) {
+  const r = el.getBoundingClientRect(), d = document.createElement('div');
+  d.className = 'float ' + cls;
+  d.textContent = text;
+  d.style.left = r.left + r.width / 2 + 'px';
+  d.style.top = r.top + 'px';
+  fx.appendChild(d);
+  d.animate([
+    { transform: 'translate(-50%,0) scale(.4)', opacity: 0 },
+    { transform: 'translate(-50%,-30px) scale(1.2)', opacity: 1, offset: 0.25 },
+    { transform: 'translate(-50%,-64px) scale(1)', opacity: 0 },
+  ], { duration: 950, easing: 'ease-out' }).onfinish = () => d.remove();
+}
+
+function playScoreAnim(cat, r, prevScore, after) {
+  const sc = { timers: [], finished: false };
+  const later = (fn, t) => sc.timers.push(setTimeout(fn, t));
+  const finish = () => {
+    if (sc.finished) return;
+    sc.finished = true;
+    sc.timers.forEach(clearTimeout);
+    fx.innerHTML = '';
+    G.scoring = null;
+    after();
+  };
+  sc.skip = finish;
+  G.scoring = sc;
+  if (REDUCED_MOTION) return finish();
+
+  // Wertungs-Schild: Kategorie + Chips × Mult
+  const pop = document.createElement('div');
+  pop.className = 'scorepop' + (r.valid ? '' : ' struck');
+  pop.innerHTML = `<div class="sp-name">${cat.name}</div>` + (r.valid
+    ? `<div class="sp-calc"><span class="sp-chips">${fmt(r.base.chips)}</span><span class="sp-x">×</span><span class="sp-mult">${fmtM(r.base.mult)}</span></div>`
+    : '<div class="sp-calc">Gestrichen</div>');
+  document.querySelector('.playpanel .controls').appendChild(pop);
+  pop.animate([{ transform: 'translate(-50%,-50%) scale(.4)', opacity: 0 }, { transform: 'translate(-50%,-50%) scale(1)', opacity: 1 }],
+    { duration: 240, easing: 'cubic-bezier(.2,.9,.3,1.4)' });
+  clack(0.3, 700);
+  if (!r.valid) return later(finish, 900);
+
+  const chipsEl = pop.querySelector('.sp-chips'), multEl = pop.querySelector('.sp-mult');
+  const gap = Math.max(110, 280 - r.steps.length * 12); // viele Effekte = schnelleres Tempo
+  let t = 380;
+  r.steps.forEach((s, n) => {
+    later(() => {
+      const el = s.type === 'die' ? document.querySelector(`.playpanel .die[data-v="${s.i}"]`)
+               : s.type === 'charm' ? document.querySelectorAll('.charms .charm')[s.idx] : pop;
+      if (el && s.type === 'die') bump(el, 1.2);
+      if (el && s.type === 'charm') el.animate([{ transform: 'rotate(0)' }, { transform: 'rotate(-6deg) scale(1.08)' }, { transform: 'rotate(6deg) scale(1.08)' }, { transform: 'rotate(0)' }], { duration: 300 });
+      if (el) floatText(el, s.text, 'f-' + s.kind);
+      chipsEl.textContent = fmt(s.chips);
+      multEl.textContent = fmtM(s.mult);
+      if (s.kind === 'chips') bump(chipsEl); else if (s.kind !== 'money') bump(multEl, s.kind === 'xmult' ? 1.45 : 1.25);
+      clack(0.22, 900 + Math.min(n, 12) * 140);
+    }, t);
+    t += gap;
+  });
+  later(() => {
+    pop.querySelector('.sp-calc').insertAdjacentHTML('beforeend', `<span class="sp-eq">=</span><span class="sp-total">${fmt(r.total)}</span>`);
+    bump(pop.querySelector('.sp-total'), 1.4);
+    clack(0.4, 500);
+  }, t + 100);
+  t += 600;
+  later(() => damageHit(pop, r.total, prevScore, later), t);
+  t += 430 + (prevScore + r.total >= G.target ? 1300 : 800);
+  later(finish, t);
+}
+
+// Die Schadenszahl fliegt auf die Lebensleiste der Rate
+function damageHit(fromEl, total, prev, later) {
+  const hp = document.querySelector('.scorebox .hp');
+  if (!hp) return;
+  const a = fromEl.getBoundingClientRect(), b = hp.getBoundingClientRect();
+  const crit = total >= G.target * 0.4;
+  const paid = prev < G.target && G.score >= G.target;
+  const left = Math.max(0, G.target - G.score), oldLeft = Math.max(0, G.target - prev);
+  const d = document.createElement('div');
+  d.className = 'dmg' + (crit ? ' crit' : '');
+  d.textContent = '-' + fmt(total);
+  const sx = a.left + a.width / 2, sy = a.top + a.height / 2;
+  const dx = b.left + b.width * Math.max(0.08, oldLeft / G.target) - sx, dy = b.top + b.height / 2 - sy;
+  d.style.left = sx + 'px'; d.style.top = sy + 'px';
+  fx.appendChild(d);
+  d.animate([
+    { transform: 'translate(-50%,-50%) scale(.6)' },
+    { transform: `translate(calc(-50% + ${dx * 0.5}px),calc(-50% + ${dy * 0.5 - 70}px)) scale(1.35)`, offset: 0.5 },
+    { transform: `translate(calc(-50% + ${dx}px),calc(-50% + ${dy}px)) scale(1)` },
+  ], { duration: 420, easing: 'ease-in', fill: 'forwards' });
+
+  later(() => {
+    // Einschlag
+    d.animate([{ opacity: 1, transform: `translate(calc(-50% + ${dx}px),calc(-50% + ${dy}px)) scale(1)` },
+               { opacity: 0, transform: `translate(calc(-50% + ${dx}px),calc(-50% + ${dy - 50}px)) scale(1.7)` }], { duration: 650, fill: 'forwards' });
+    hp.querySelector('.fill').style.width = left / G.target * 100 + '%';
+    hp.querySelector('.ghost').style.width = left / G.target * 100 + '%';
+    const box = hp.closest('.scorebox');
+    box.animate([0, -8, 7, -5, 3, 0].map(x => ({ transform: `translateX(${crit ? x * 1.6 : x}px)` })), { duration: 320 });
+    const flash = document.createElement('div');
+    flash.className = 'hitflash';
+    fx.appendChild(flash);
+    flash.animate([{ opacity: crit ? 0.45 : 0.2 }, { opacity: 0 }], { duration: 400 }).onfinish = () => flash.remove();
+    if (crit) {
+      document.querySelector('.app').animate([0, -10, 9, -7, 5, -2, 0].map(x => ({ transform: `translate(${x}px,${-x / 2}px)` })), { duration: 420 });
+      floatText(hp, 'KRITISCH!', 'f-crit');
+      clack(0.7, 180);
+    }
+    clack(0.9, 260);
+    // Restschuld zählt herunter
+    const num = box.querySelector('.debt-left'), t0 = performance.now();
+    const tick = now => {
+      const p = Math.min(1, (now - t0) / 500);
+      num.textContent = fmt(oldLeft + (left - oldLeft) * (1 - (1 - p) ** 3));
+      if (p < 1 && !G.scoring?.finished) requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+    later(() => { num.textContent = fmt(left); }, 520);
+    box.querySelector('.paid-num').textContent = fmt(G.score);
+    if (paid) later(() => {
+      const st = document.createElement('div');
+      st.className = 'stamp';
+      st.textContent = 'BEZAHLT!';
+      fx.appendChild(st);
+      st.animate([{ transform: 'translate(-50%,-50%) rotate(-12deg) scale(3)', opacity: 0 }, { transform: 'translate(-50%,-50%) rotate(-12deg) scale(1)', opacity: 1 }],
+        { duration: 260, easing: 'cubic-bezier(.3,1.4,.5,1)', fill: 'forwards' });
+      clack(0.9, 220); clack(0.6, 600);
+    }, 350);
+  }, 420);
 }
 
 // ===================== Runde gewonnen / Shop =====================
@@ -966,7 +1141,7 @@ function playDieMoves(before) {
 }
 
 function renderPlay() {
-  const pct = Math.min(100, G.score / G.target * 100);
+  const left = Math.max(0, G.target - G.score), pct = left / G.target * 100;
   const canReroll = G.rolled && G.rerollsLeft > 0 && G.dice.some(d => !d.held);
   const last = G.last ? `<div class="panel result">
       <div>${G.last.name}</div>
@@ -975,9 +1150,10 @@ function renderPlay() {
   return `
     <div class="panel playpanel">
       <div class="scorebox">
-        <div><div class="small">Punkte</div><div class="big">${fmt(G.score)}</div></div>
-        <div class="bar"><div style="width:${pct}%"></div></div>
-        <div><div class="small">Ziel</div><div class="big">${fmt(G.target)}</div></div>
+        <div><div class="small">${G.round === 3 ? '👹 ' + G.boss.name : '💸 ' + ROUND_NAMES[G.round - 1]}</div>
+          <div class="big"><span class="debt-left">${fmt(left)}</span><span class="debt-of"> / ${fmt(G.target)}</span></div></div>
+        <div class="bar hp"><div class="ghost" style="width:${pct}%"></div><div class="fill" style="width:${pct}%"></div></div>
+        <div class="paid"><div class="small">Bezahlt</div><div class="big paid-num">${fmt(G.score)}</div></div>
       </div>
       <div class="dicerow tray">${G.dice.map((d, i) => i).filter(i => !G.dice[i].held).map(dieHTML).join('')
         || '<div class="small">Alle Würfel gehalten</div>'}</div>
@@ -1174,6 +1350,7 @@ function toast(msg) {
 
 // ===================== Eingabe =====================
 document.addEventListener('click', e => {
+  if (G.scoring) return G.scoring.skip(); // Klick irgendwo während der Wertung = überspringen
   const el = e.target.closest('[data-act]');
   // Touch-Geräte ohne Hover: Antippen einer Karte zeigt/versteckt die Beschreibung
   const tipCard = e.target.closest('[data-tip]');
@@ -1194,6 +1371,7 @@ document.addEventListener('click', e => {
   actions[el.dataset.act]?.();
 });
 document.addEventListener('keydown', e => {
+  if (G.scoring) { if (e.code === 'Space') { e.preventDefault(); G.scoring.skip(); } return; }
   if (G.animating) { if (e.code === 'Space') { e.preventDefault(); endRollAnim(); } return; }
   if (e.code === 'Space') { e.preventDefault(); onRoll(); }
   else if (/^Digit[1-5]$/.test(e.code)) toggleHold(+e.code.slice(5) - 1);
