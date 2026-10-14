@@ -137,6 +137,38 @@ h2{margin:0 0 .5rem;font-size:.875rem;text-transform:uppercase;letter-spacing:.0
 .facechip{display:inline-block;min-width:1.4rem;text-align:center;padding:.1rem .25rem;border-radius:.25rem;background:#f7f3ea;color:#222;font-weight:700;font-size:.75rem}
 .overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;z-index:10;padding:1rem}
 .overlay .panel{background:#123528;max-width:26rem;text-align:center;padding:1.5rem}
+/* Hauptmenü */
+#menubg{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;display:none;
+  background:radial-gradient(ellipse at 50% 40%,#1d6a4e,#0a281e 70%,#06170f)}
+#menubg.show{display:block}
+#root{position:relative;z-index:1}
+.menu-die{position:absolute;bottom:-8rem;width:var(--s);height:var(--s);opacity:.28;filter:blur(.5px);
+  animation:drift var(--d) linear infinite;animation-delay:var(--dl)}
+@keyframes drift{from{transform:translateY(0) rotate(0)}to{transform:translateY(calc(-100vh - 12rem)) rotate(var(--r))}}
+.menu{min-height:100vh;min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:1.5rem}
+.menu-inner{display:flex;flex-direction:column;align-items:center;gap:1rem;text-align:center}
+.title{display:flex;gap:clamp(.2rem,.8vw,.8rem);filter:drop-shadow(0 8px 0 rgba(0,0,0,.35)) drop-shadow(0 0 30px rgba(242,193,78,.25))}
+.tl{display:block;width:clamp(2.6rem,8.5vw,8rem);aspect-ratio:12/17;animation:bob 2.6s ease-in-out infinite}
+.tl-gap{width:clamp(1rem,3vw,3rem)}
+.small-title .tl{width:clamp(2rem,5vw,4.5rem)}
+@keyframes bob{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-12px) rotate(3deg)}}
+.menu-sub{margin:0 0 1rem;font-size:1.1rem;font-weight:700;letter-spacing:.3em;text-transform:uppercase;color:var(--muted)}
+.menu-btns{display:flex;flex-direction:column;gap:.8rem;width:min(20rem,80vw)}
+.mbtn{font-size:1.35rem;font-weight:900;letter-spacing:.06em;text-transform:uppercase;padding:.85rem 1.2rem;border-radius:.7rem;
+  background:#2e5e4c;border:3px solid #4f8a72;box-shadow:0 6px 0 #173a2d;transition:transform .08s,box-shadow .08s}
+.mbtn:hover{transform:translateY(-2px);filter:brightness(1.15)}
+.mbtn:active{transform:translateY(4px);box-shadow:0 2px 0 #173a2d}
+.mbtn.play{background:#e8a92e;border-color:#ffd56b;color:#2a1600;box-shadow:0 6px 0 #8a5a0c}
+.mbtn.play:active{box-shadow:0 2px 0 #8a5a0c}
+.mbtn.quit{background:#a8352a;border-color:#e0665a;box-shadow:0 6px 0 #5a160f}
+.mbtn.quit:active{box-shadow:0 2px 0 #5a160f}
+.menu-foot{margin-top:1.2rem;font-size:.75rem;color:var(--muted)}
+.menu-h{margin:0 0 .5rem;font-size:2.2rem;letter-spacing:.05em}
+.settings{width:min(34rem,92vw);background:rgba(0,0,0,.35);border:1px solid var(--line);border-radius:1rem;padding:1.5rem}
+.set-row{display:flex;align-items:center;justify-content:space-between;gap:1rem;width:100%;padding:.6rem 0;border-bottom:1px solid rgba(255,255,255,.08);font-weight:700}
+.seg{display:flex;gap:.3rem}
+.set-row input[type=range]{flex:1;accent-color:var(--accent)}
+.vol{min-width:3rem;text-align:right}
 /* Lexikon */
 .overlay .lexpanel{max-width:58rem;width:100%;max-height:90vh;overflow:auto;text-align:left;padding:1rem 1.2rem}
 .lexhead{display:flex;justify-content:space-between;align-items:center}
@@ -237,6 +269,7 @@ h2{margin:0 0 .5rem;font-size:.875rem;text-transform:uppercase;letter-spacing:.0
 <div id="toast"></div>
 <div id="tip"></div>
 <div id="fx"></div>
+<div id="menubg"></div>
 <script>
 // ===================== Hilfsfunktionen =====================
 const rnd = n => Math.floor(Math.random() * n);
@@ -665,19 +698,24 @@ function rollDice(initial) {
     }
   }
   G.firstRoll = false;
-  G.animating = G.rolling.size > 0 && !REDUCED_MOTION;
+  G.animating = G.rolling.size > 0 && !REDUCED_MOTION && animSpeed() > 0;
   G.rollSeq++;
 }
 
 // ===================== Würfel-Animation & Sound =====================
 const REDUCED_MOTION = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const anim = { timers: [], seq: 0 };
-let audioCtx = null, muted = false;
-try { muted = localStorage.getItem('muted') === '1'; } catch (e) {}
+let audioCtx = null;
+// Einstellungen (werden im Browser gespeichert)
+const settings = Object.assign({ sound: true, volume: 0.8, anim: 'normal' },
+  (() => { try { return JSON.parse(localStorage.getItem('settings')) || {}; } catch (e) { return {}; } })());
+const saveSettings = () => { try { localStorage.setItem('settings', JSON.stringify(settings)); } catch (e) {} };
+// Tempo-Faktor für Animationen: 1 = normal, 0.55 = schnell, 0 = aus
+const animSpeed = () => ({ normal: 1, fast: 0.55, off: 0 })[settings.anim] ?? 1;
 
 // Kurzes, gefiltertes Rauschen = "Klack" eines Würfels auf dem Tisch
 function clack(vol, freq = 1800 + Math.random() * 1600) {
-  if (muted) return;
+  if (!settings.sound || settings.volume <= 0) return;
   try {
     audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
     const ctx = audioCtx, len = Math.floor(ctx.sampleRate * 0.045);
@@ -685,7 +723,7 @@ function clack(vol, freq = 1800 + Math.random() * 1600) {
     for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 4);
     const src = ctx.createBufferSource(); src.buffer = buf;
     const filter = ctx.createBiquadFilter(); filter.type = 'bandpass'; filter.frequency.value = freq; filter.Q.value = 2.5;
-    const gain = ctx.createGain(); gain.gain.value = vol;
+    const gain = ctx.createGain(); gain.gain.value = vol * settings.volume;
     src.connect(filter).connect(gain).connect(ctx.destination);
     src.start();
   } catch (e) {}
@@ -706,7 +744,7 @@ function animateRoll() {
     const sy = (Math.random() - 0.5) * 60;
     const wob = () => (Math.random() - 0.5) * 26;
     const spin = (Math.random() < 0.5 ? -1 : 1) * (360 + Math.random() * 540);
-    const dur = 850 + Math.random() * 250 + k * 70;
+    const dur = (850 + Math.random() * 250 + k * 70) * animSpeed();
     longest = Math.max(longest, dur);
     const air = 'drop-shadow(18px 26px 6px rgba(0,0,0,.35))';
     const ground = 'drop-shadow(2px 3px 2px rgba(0,0,0,.35))';
@@ -735,7 +773,7 @@ function animateRoll() {
     [0.3, 0.6, 0.86].forEach((o, n) => later(() => clack(0.55 - n * 0.15), dur * o));
   });
   // kleiner "Rumms" des Tisches beim ersten Aufprall
-  later(() => tray.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(3px)' }, { transform: 'translateY(0)' }], { duration: 140 }), 270);
+  later(() => tray.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(3px)' }, { transform: 'translateY(0)' }], { duration: 140 }), 270 * animSpeed());
   later(endRollAnim, longest + 40);
 }
 
@@ -902,7 +940,8 @@ function floatText(el, text, cls) {
 
 function playScoreAnim(cat, r, prevScore, after) {
   const sc = { timers: [], finished: false };
-  const later = (fn, t) => sc.timers.push(setTimeout(fn, t));
+  const S = animSpeed();
+  const later = (fn, t) => sc.timers.push(setTimeout(fn, t * S));
   const finish = () => {
     if (sc.finished) return;
     sc.finished = true;
@@ -913,7 +952,7 @@ function playScoreAnim(cat, r, prevScore, after) {
   };
   sc.skip = finish;
   G.scoring = sc;
-  if (REDUCED_MOTION) return finish();
+  if (REDUCED_MOTION || S === 0) return finish();
 
   // Wertungs-Schild: Kategorie + Chips × Mult
   const pop = document.createElement('div');
@@ -974,7 +1013,7 @@ function damageHit(fromEl, total, prev, later) {
     { transform: 'translate(-50%,-50%) scale(.6)' },
     { transform: `translate(calc(-50% + ${dx * 0.5}px),calc(-50% + ${dy * 0.5 - 70}px)) scale(1.35)`, offset: 0.5 },
     { transform: `translate(calc(-50% + ${dx}px),calc(-50% + ${dy}px)) scale(1)` },
-  ], { duration: 420, easing: 'ease-in', fill: 'forwards' });
+  ], { duration: 420 * animSpeed(), easing: 'ease-in', fill: 'forwards' });
 
   later(() => {
     // Einschlag
@@ -1396,13 +1435,94 @@ const CAT_RULES = {
   large: '5 in Folge', five: 'alle 5 gleich', chance: 'immer gültig',
 };
 
+// ===================== Hauptmenü =====================
+const GAME_TITLE = 'KNIFFEL'; // Platzhalter-Name – einfach hier ändern (A–Z, Leerzeichen)
+let screen = 'menu';          // 'menu' | 'settings' | 'quit' | 'game'
+
+// Pixel-Schrift 5×7 (X = Pixel), Zeilen mit / getrennt
+const FONT = {
+  A: '.XXX./X...X/X...X/XXXXX/X...X/X...X/X...X', B: 'XXXX./X...X/X...X/XXXX./X...X/X...X/XXXX.',
+  C: '.XXXX/X..../X..../X..../X..../X..../.XXXX', D: 'XXXX./X...X/X...X/X...X/X...X/X...X/XXXX.',
+  E: 'XXXXX/X..../X..../XXXX./X..../X..../XXXXX', F: 'XXXXX/X..../X..../XXXX./X..../X..../X....',
+  G: '.XXXX/X..../X..../X.XXX/X...X/X...X/.XXX.', H: 'X...X/X...X/X...X/XXXXX/X...X/X...X/X...X',
+  I: 'XXXXX/..X../..X../..X../..X../..X../XXXXX', J: '..XXX/...X./...X./...X./...X./X..X./.XX..',
+  K: 'X...X/X..X./X.X../XX.../X.X../X..X./X...X', L: 'X..../X..../X..../X..../X..../X..../XXXXX',
+  M: 'X...X/XX.XX/X.X.X/X.X.X/X...X/X...X/X...X', N: 'X...X/XX..X/X.X.X/X..XX/X...X/X...X/X...X',
+  O: '.XXX./X...X/X...X/X...X/X...X/X...X/.XXX.', P: 'XXXX./X...X/X...X/XXXX./X..../X..../X....',
+  Q: '.XXX./X...X/X...X/X...X/X.X.X/X..X./.XX.X', R: 'XXXX./X...X/X...X/XXXX./X.X../X..X./X...X',
+  S: '.XXXX/X..../X..../.XXX./....X/....X/XXXX.', T: 'XXXXX/..X../..X../..X../..X../..X../..X..',
+  U: 'X...X/X...X/X...X/X...X/X...X/X...X/.XXX.', V: 'X...X/X...X/X...X/X...X/X...X/.X.X./..X..',
+  W: 'X...X/X...X/X...X/X.X.X/X.X.X/XX.XX/X...X', X: 'X...X/X...X/.X.X./..X../.X.X./X...X/X...X',
+  Y: 'X...X/X...X/.X.X./..X../..X../..X../..X..', Z: 'XXXXX/....X/...X./..X../.X.../X..../XXXXX',
+};
+// Jeder Schrift-Pixel wird ein 2×2-Block: dicker Umriss, 3D-Kante nach unten, Farbverlauf von hell nach orange
+function letterArt(ch) {
+  const g = pixGrid(12, 17);
+  const cells = [];
+  (FONT[ch] || '').split('/').forEach((r, y) => [...r].forEach((c, x) => { if (c === 'X') cells.push([1 + x * 2, 1 + y * 2]); }));
+  cells.forEach(([x, y]) => g.rect(x - 1, y - 1, 4, 6, '#2a0a04'));          // Umriss + Platz für Kante
+  cells.forEach(([x, y]) => g.rect(x, y + 2, 2, 2, '#9a3a12'));              // 3D-Kante
+  cells.forEach(([x, y]) => [0, 1].forEach(dy => g.rect(x, y + dy, 2, 1,
+    (y + dy) < 4 ? '#fff3b8' : (y + dy) < 8 ? '#ffd55a' : (y + dy) < 11 ? '#f2b23a' : '#e8862a')));
+  return g.svg();
+}
+const pixelTitle = text => [...text].map((ch, i) => ch === ' ' ? '<span class="tl-gap"></span>'
+  : `<span class="tl" style="animation-delay:${(i * 0.13).toFixed(2)}s">${letterArt(ch)}</span>`).join('');
+
+// Hintergrund mit treibenden Pixel-Würfeln (eigenes Element, damit er beim Neuzeichnen nicht neu startet)
+function buildMenuBg() {
+  const bg = document.getElementById('menubg');
+  const kinds = ['die-plain', 'die-plain', 'die-gold', 'die-glass', 'die-fire'];
+  bg.innerHTML = Array.from({ length: 14 }, (_, i) => {
+    const size = 2.5 + Math.random() * 3.5, dur = 14 + Math.random() * 14;
+    return `<div class="menu-die" style="left:${(i / 14) * 100 + Math.random() * 5}%;--s:${size}rem;--d:${dur}s;--dl:${-Math.random() * dur}s;--r:${(Math.random() < 0.5 ? -1 : 1) * (180 + Math.random() * 360)}deg">${art(kinds[i % kinds.length])}</div>`;
+  }).join('');
+}
+
+const runActive = () => G && G.started && (G.phase === 'play' || G.phase === 'shop');
+
+function renderMenu() {
+  if (screen === 'settings') {
+    const seg = (key, val, label) => `<button class="${settings[key] === val ? 'primary' : ''}" data-act="set" data-k="${key}" data-v="${val}">${label}</button>`;
+    return `<div class="menu"><div class="menu-inner settings">
+      <h1 class="menu-h">Einstellungen</h1>
+      <div class="set-row"><span>Sound</span><div class="seg">${seg('sound', true, ':sound: An')}${seg('sound', false, ':mute: Aus')}</div></div>
+      <div class="set-row"><span>Lautstärke</span><input type="range" min="0" max="100" value="${Math.round(settings.volume * 100)}" data-set="volume"><b class="vol">${Math.round(settings.volume * 100)}%</b></div>
+      <div class="set-row"><span>Animationen</span><div class="seg">${seg('anim', 'normal', 'Normal')}${seg('anim', 'fast', 'Schnell')}${seg('anim', 'off', 'Aus')}</div></div>
+      <div class="set-row"><span>Vollbild</span><button data-act="fullscreen">:full: Umschalten</button></div>
+      <div class="set-row"><span>Tutorial</span><button data-act="tutReset">Beim nächsten Spiel wieder zeigen</button></div>
+      <button class="mbtn" data-act="menuBack">Zurück</button>
+    </div></div>`;
+  }
+  if (screen === 'quit') {
+    return `<div class="menu"><div class="menu-inner">
+      <div class="title small-title">${pixelTitle('DANKE')}</div>
+      <p class="menu-sub">Fürs Spielen! Du kannst den Tab jetzt schließen.</p>
+      <div class="menu-btns"><button class="mbtn" data-act="menuBack">Zurück zum Menü</button></div>
+    </div></div>`;
+  }
+  return `<div class="menu"><div class="menu-inner">
+    <div class="title">${pixelTitle(GAME_TITLE)}</div>
+    <p class="menu-sub">Ein Würfel-Roguelike</p>
+    <div class="menu-btns">
+      ${runActive() ? '<button class="mbtn play" data-act="menuContinue">Weiterspielen</button>' : ''}
+      <button class="mbtn ${runActive() ? '' : 'play'}" data-act="menuPlay">${runActive() ? 'Neuer Run' : 'Spielen'}</button>
+      <button class="mbtn" data-act="menuSettings">Einstellungen</button>
+      <button class="mbtn quit" data-act="menuQuit">Beenden</button>
+    </div>
+    <div class="menu-foot">Prototyp v0.1</div>
+  </div></div>`;
+}
+
+function goScreen(s) { screen = s; lexTab = null; render(); clack(0.25, 1400); }
+
 function renderOverlay() {
   if (G.phase === 'over') return `<div class="overlay"><div class="panel">
     <h1>Pleite! :money:</h1><p>Das Casino hat dich in Woche ${G.week}, ${ROUND_NAMES[G.round - 1]} erwischt.</p>
-    <p>${fmt(G.score)} / ${fmt(G.target)} Punkte</p><button class="primary" data-act="restart">Neuer Run</button></div></div>`;
+    <p>${fmt(G.score)} / ${fmt(G.target)} Punkte</p><button class="primary" data-act="restart">Neuer Run</button> <button data-act="toMenu">Hauptmenü</button></div></div>`;
   if (G.phase === 'win') return `<div class="overlay"><div class="panel">
     <h1>Schulden getilgt! :trophy:</h1><p>Du hast alle ${WEEK_BASE.length} Wochen überlebt.</p>
-    <button class="primary" data-act="restart">Neuer Run</button></div></div>`;
+    <button class="primary" data-act="restart">Neuer Run</button> <button data-act="toMenu">Hauptmenü</button></div></div>`;
   return '';
 }
 
@@ -1451,6 +1571,11 @@ document.addEventListener('mouseout', e => {
 
 function render() {
   hideTip();
+  document.getElementById('menubg').classList.toggle('show', screen !== 'game');
+  if (screen !== 'game') {
+    document.getElementById('root').innerHTML = withIcons(renderMenu());
+    return;
+  }
   syncHoldOrder();
   const before = captureDieRects();
   const upper = Math.min(G.upperSum, UPPER_BONUS_AT);
@@ -1468,8 +1593,9 @@ function render() {
           <b>${G.round === 3 ? 'Boss jetzt:' : 'Boss dieser Woche:'} ${G.boss.name}</b><br>${G.boss.desc}
         </div>
         <div class="btnrow">
+          <button data-act="toMenu">:list: Menü</button>
           <button data-act="tutRestart">:book: Tutorial</button>
-          <button data-act="mute">${muted ? ':mute:' : ':sound:'} Sound</button>
+          <button data-act="mute">${settings.sound ? ':sound:' : ':mute:'} Sound</button>
           <button data-act="fullscreen">:full: Vollbild</button>
           <button class="lexbtn" data-act="lex" data-v="upgrades">:book: Lexikon</button>
         </div>
@@ -1510,18 +1636,37 @@ document.addEventListener('click', e => {
     roll: onRoll, hold: () => toggleHold(+v), cat: () => chooseCat(v), sell: () => sellCharm(+v),
     buy: () => buy(+v), pickDie: () => applyDie(+v), cancelPick: () => { G.shop.picking = null; render(); },
     take: () => takeFromPack(+v), skipPack: () => { G.shop.pack = null; render(); },
-    shopReroll, next: nextRound, restart: newGame,
+    shopReroll, next: nextRound, restart: () => { newGame(); G.started = true; render(); },
     tutNext, tutSkip,
     tutRestart: () => { tut = newTut(); render(); },
     fullscreen: () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.(),
     lex: () => { lexTab = v; render(); }, lexClose: () => { lexTab = null; render(); },
-    mute: () => { muted = !muted; try { localStorage.setItem('muted', muted ? '1' : '0'); } catch (e) {} render(); },
+    mute: () => { settings.sound = !settings.sound; saveSettings(); render(); },
+    // Hauptmenü
+    toMenu: () => goScreen('menu'),
+    menuPlay: () => { if (runActive()) newGame(); G.started = true; goScreen('game'); },
+    menuContinue: () => goScreen('game'),
+    menuSettings: () => goScreen('settings'),
+    menuBack: () => goScreen('menu'),
+    menuQuit: () => {
+      if (document.fullscreenElement) document.exitFullscreen();
+      window.close(); // klappt im Browser nur bei per Skript geöffneten Fenstern
+      goScreen('quit');
+    },
+    set: () => {
+      const k = el.dataset.k;
+      settings[k] = typeof settings[k] === 'boolean' ? v === 'true' : v;
+      saveSettings(); render(); clack(0.3);
+    },
+    tutReset: () => { try { localStorage.removeItem('tutDone'); } catch (e) {} tut = newTut(); toast('Tutorial wird beim nächsten Spiel wieder gezeigt'); },
   };
   actions[el.dataset.act]?.();
 });
 document.addEventListener('keydown', e => {
   if (G.scoring) { if (e.code === 'Space') { e.preventDefault(); G.scoring.skip(); } return; }
+  if (screen !== 'game') { if (e.code === 'Escape' && screen !== 'menu') goScreen('menu'); return; }
   if (lexTab) { if (e.code === 'Escape' || e.code === 'KeyL') { lexTab = null; render(); } return; }
+  if (e.code === 'Escape') return goScreen('menu');
   if (e.code === 'KeyL') { lexTab = 'upgrades'; return render(); }
   if (G.animating) { if (e.code === 'Space') { e.preventDefault(); endRollAnim(); } return; }
   if (e.code === 'Space') { e.preventDefault(); onRoll(); }
@@ -1529,6 +1674,17 @@ document.addEventListener('keydown', e => {
   else if (e.code === 'KeyM' && e.shiftKey) { G.money += 20; render(); }
 });
 
+// Lautstärke-Regler: live speichern, ohne neu zu zeichnen
+document.addEventListener('input', e => {
+  if (e.target.dataset.set !== 'volume') return;
+  settings.volume = e.target.value / 100;
+  saveSettings();
+  const lbl = e.target.parentElement.querySelector('.vol');
+  if (lbl) lbl.textContent = e.target.value + '%';
+});
+document.addEventListener('change', e => { if (e.target.dataset.set === 'volume') clack(0.5); });
+
+buildMenuBg();
 newGame();
 </script>
 </body>
