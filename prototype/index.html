@@ -171,17 +171,28 @@ h2{margin:0 0 .5rem;font-size:.875rem;text-transform:uppercase;letter-spacing:.0
 .vol{min-width:3rem;text-align:right}
 /* Modusauswahl */
 .modes{width:min(52rem,94vw)}
-.mode-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(7.5rem,1fr));gap:.8rem;width:100%}
-.mode-card{position:relative;display:flex;flex-direction:column;align-items:center;gap:.4rem;padding:.8rem .5rem;border-radius:.8rem;
-  background:linear-gradient(170deg,#2e5e4c,#173a2d);border:3px solid #4f8a72;box-shadow:0 5px 0 #0e2a20;transition:transform .1s}
-.mode-card:hover{transform:translateY(-3px)}
-.mode-card.sel{border-color:var(--accent);background:linear-gradient(170deg,#5e4a1c,#2e2410);box-shadow:0 5px 0 #4a3a10,0 0 18px rgba(242,193,78,.4)}
+.carousel{display:flex;align-items:center;justify-content:center;gap:clamp(.4rem,2vw,1.5rem);width:100%}
+.arrow{width:clamp(3rem,6vw,4.5rem);height:clamp(3rem,6vw,4.5rem);padding:.3rem;background:transparent;flex-shrink:0;
+  filter:drop-shadow(0 4px 0 rgba(0,0,0,.4));transition:transform .1s}
+.arrow:hover{transform:scale(1.12);filter:drop-shadow(0 4px 0 rgba(0,0,0,.4)) brightness(1.15)}
+.mode-stage{display:flex;align-items:center;justify-content:center;gap:clamp(.3rem,1.5vw,1rem)}
+.mode-card{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.5rem;border-radius:1rem;
+  background:linear-gradient(170deg,#2e5e4c,#173a2d);border:4px solid #4f8a72;box-shadow:0 6px 0 #0e2a20}
+.mode-card.main{width:clamp(11rem,26vw,16rem);aspect-ratio:4/5;padding:1rem;z-index:2;
+  border-color:var(--accent);background:linear-gradient(170deg,#6a5420,#2e2410);box-shadow:0 7px 0 #4a3a10,0 0 30px rgba(242,193,78,.35)}
+.mode-card.side{width:clamp(6rem,13vw,8.5rem);aspect-ratio:4/5;padding:.6rem;opacity:.5;transform:scale(.8);cursor:pointer;transition:opacity .15s}
+.mode-card.side:hover{opacity:.8}
 .mode-card.locked{filter:grayscale(.9) brightness(.6)}
-.mode-card.locked.sel{filter:grayscale(.6) brightness(.8)}
-.mode-art{width:3.6rem;height:3.6rem}
-.mode-name{font-weight:900;font-size:.9rem;text-transform:uppercase;letter-spacing:.04em}
-.mode-num{position:absolute;top:.3rem;left:.5rem;font-size:.7rem;font-weight:800;color:var(--muted)}
-.mode-done{position:absolute;top:.2rem;right:.35rem}
+.mode-card.main.locked{filter:grayscale(.7) brightness(.8)}
+.mode-art{width:55%;aspect-ratio:1}
+.mode-name{font-weight:900;font-size:clamp(.8rem,1.6vw,1.25rem);text-transform:uppercase;letter-spacing:.04em;text-align:center}
+.side .mode-name{font-size:.75rem}
+.mode-num{position:absolute;top:.4rem;left:.6rem;font-size:.7rem;font-weight:800;color:var(--muted)}
+.mode-done{position:absolute;top:.3rem;right:.45rem}
+.mode-dots{display:flex;gap:.55rem;justify-content:center}
+.dot{width:.85rem;height:.85rem;padding:0;border-radius:.2rem;background:#2e5e4c;border:2px solid #4f8a72}
+.dot.on{background:var(--accent);border-color:#ffe39a;transform:scale(1.25)}
+.dot.locked{background:#1c2a24;border-color:#3a4a42}
 .mode-detail{width:100%;min-height:8.5rem;margin-top:.4rem;padding:.9rem 1.2rem;border-radius:.8rem;background:rgba(0,0,0,.35);border:1px solid var(--line);text-align:left}
 .mode-title{margin:0 0 .4rem;font-size:1.3rem;text-transform:none;letter-spacing:0;color:var(--text)}
 .mode-detail ul{margin:.2rem 0 .6rem;padding-left:1.2rem;line-height:1.6}
@@ -609,6 +620,10 @@ Object.assign(ART, {
     { s: '#e6e6e6', w: '#7cc4ff' }),
   'ic-mute': px16(['....s.......', '...ss.......', 'sssss.r...r.', 'sssss..r.r..', 'sssss...r...', 'sssss..r.r..', '...ss.r...r.', '....s.......'],
     { s: '#e6e6e6', r: '#ef5b4f' }),
+  'ic-arrowR': px16(['......d.....', '......dd....', '......dyd...', 'ddddddyyyd..', 'dYYYYYYyyyd.', 'dyyyyyyyyyyd', 'dyyyyyyyyyd.', 'ddddddyyyd..', '......dyd...', '......dd....', '......d.....'],
+    { y: '#ffd23f', Y: '#fff3b8', d: '#6b4700' }),
+  'ic-arrowL': px16(['.....d......', '....dd......', '...dyd......', '..dyyydddddd', '.dyyyYYYYYYd', 'dyyyyyyyyyyd', '.dyyyyyyyyyd', '..dyyydddddd', '...dyd......', '....dd......', '.....d......'],
+    { y: '#ffd23f', Y: '#fff3b8', d: '#6b4700' }),
   'ic-full': px16(['www....www', 'w........w', 'w........w', '..........', '..........', '..........', '..........', 'w........w', 'w........w', 'www....www'],
     { w: '#e6e6e6' }),
 });
@@ -1567,14 +1582,16 @@ function renderMenu() {
     const bestTxt = wins ? `${wins}× geschafft` : best ? `Bis Woche ${Math.ceil(best / 3)} gekommen` : 'Noch nicht gespielt';
     return `<div class="menu"><div class="menu-inner modes">
       <h1 class="menu-h">Modus wählen</h1>
-      <div class="mode-grid">${MODES.map((x, i) => `
-        <button class="mode-card ${x.id === selMode ? 'sel' : ''} ${isUnlocked(x) ? '' : 'locked'}" data-act="pickMode" data-v="${x.id}">
-          <div class="mode-art">${isUnlocked(x) ? art(x.art) : art('ic-lock')}</div>
-          <div class="mode-name">${isUnlocked(x) ? x.name : '???'}</div>
-          ${progress.wins[x.id] ? '<div class="mode-done">:check:</div>' : ''}
-          <div class="mode-num">${i + 1}</div>
-        </button>`).join('')}
+      <div class="carousel">
+        <button class="arrow" data-act="modeStep" data-v="-1" aria-label="Vorheriger Modus">${art('ic-arrowL')}</button>
+        <div class="mode-stage">
+          ${modeCard(modeAt(-1), 'side prev')}
+          ${modeCard(m, 'main')}
+          ${modeCard(modeAt(1), 'side next')}
+        </div>
+        <button class="arrow" data-act="modeStep" data-v="1" aria-label="Nächster Modus">${art('ic-arrowR')}</button>
       </div>
+      <div class="mode-dots">${MODES.map(x => `<button class="dot ${x.id === selMode ? 'on' : ''} ${isUnlocked(x) ? '' : 'locked'}" data-act="pickMode" data-v="${x.id}" aria-label="${x.name}"></button>`).join('')}</div>
       <div class="mode-detail">
         ${open ? `<h2 class="mode-title">${m.name}</h2><ul>${m.rules.map(r => `<li>${r}</li>`).join('')}</ul><div class="small">${bestTxt}</div>`
                : `<h2 class="mode-title">:lock: Gesperrt</h2><p>Gewinne zuerst <b>${MODE_BY[m.req].name}</b>, um diesen Modus freizuschalten.</p>`}
@@ -1603,6 +1620,46 @@ function renderMenu() {
     </div>
     <div class="menu-foot">Prototyp v0.1</div>
   </div></div>`;
+}
+
+// Karussell der Modusauswahl
+let modeAnimDir = 0; // -1 / 1 = gerade gewechselt, Animation beim nächsten Zeichnen
+const modeAt = off => MODES[(MODES.findIndex(x => x.id === selMode) + off + MODES.length) % MODES.length];
+function modeCard(x, cls) {
+  const open = isUnlocked(x), i = MODES.indexOf(x);
+  return `<div class="mode-card ${cls} ${open ? '' : 'locked'}" ${cls.includes('side') ? `data-act="modeStep" data-v="${cls.includes('prev') ? -1 : 1}"` : ''}>
+    <div class="mode-num">${i + 1} / ${MODES.length}</div>
+    ${progress.wins[x.id] ? '<div class="mode-done">:check:</div>' : ''}
+    <div class="mode-art">${art(open ? x.art : 'ic-lock')}</div>
+    <div class="mode-name">${open ? x.name : '???'}</div>
+  </div>`;
+}
+function stepMode(dir) {
+  selMode = modeAt(dir).id;
+  modeAnimDir = dir;
+  render();
+  clack(0.3, 1300 + dir * 200);
+}
+function animateModeSwitch() {
+  const dir = modeAnimDir;
+  modeAnimDir = 0;
+  const main = document.querySelector('.mode-card.main');
+  if (!dir || !main || REDUCED_MOTION) return;
+  // Hauptkarte schwingt aus der Richtung herein und wackelt nach
+  main.animate([
+    { transform: `translateX(${dir * 90}px) rotate(${dir * 14}deg) scale(.7)`, opacity: 0 },
+    { transform: `translateX(${-dir * 10}px) rotate(${-dir * 7}deg) scale(1.06)`, opacity: 1, offset: 0.45 },
+    { transform: `rotate(${dir * 4}deg) scale(.98)`, offset: 0.7 },
+    { transform: `rotate(${-dir * 2}deg)`, offset: 0.86 },
+    { transform: 'none' },
+  ], { duration: 520, easing: 'ease-out' });
+  // Nachbarn wackeln kurz mit
+  document.querySelectorAll('.mode-card.side').forEach((el, k) => el.animate([
+    { transform: 'scale(.8) rotate(0)' }, { transform: `scale(.8) rotate(${(k ? 1 : -1) * 6}deg)` },
+    { transform: `scale(.8) rotate(${(k ? -1 : 1) * 3}deg)` }, { transform: 'scale(.8) rotate(0)' },
+  ], { duration: 420, delay: 60 }));
+  const arrow = document.querySelectorAll('.arrow')[dir < 0 ? 0 : 1];
+  arrow?.animate([{ transform: 'scale(1)' }, { transform: `translateX(${dir * 6}px) scale(.85)` }, { transform: 'scale(1)' }], { duration: 200 });
 }
 
 function goScreen(s) { screen = s; lexTab = null; render(); clack(0.25, 1400); }
@@ -1667,6 +1724,7 @@ function render() {
   document.getElementById('menubg').classList.toggle('show', screen !== 'game');
   if (screen !== 'game') {
     document.getElementById('root').innerHTML = withIcons(renderMenu());
+    if (screen === 'modes') animateModeSwitch();
     return;
   }
   syncHoldOrder();
@@ -1739,7 +1797,11 @@ document.addEventListener('click', e => {
     // Hauptmenü
     toMenu: () => goScreen('menu'),
     menuPlay: () => goScreen('modes'),
-    pickMode: () => { selMode = v; render(); clack(0.25, 1600); },
+    pickMode: () => {
+      const d = MODES.findIndex(x => x.id === v) - MODES.findIndex(x => x.id === selMode);
+      if (d) { selMode = v; modeAnimDir = Math.sign(d); render(); clack(0.3, 1400); }
+    },
+    modeStep: () => stepMode(+v),
     startMode: () => { if (!isUnlocked(MODE_BY[selMode])) return; newGame(selMode); G.started = true; goScreen('game'); },
     menuContinue: () => goScreen('game'),
     menuSettings: () => goScreen('settings'),
@@ -1760,6 +1822,11 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('keydown', e => {
   if (G.scoring) { if (e.code === 'Space') { e.preventDefault(); G.scoring.skip(); } return; }
+  if (screen === 'modes') {
+    if (e.code === 'ArrowLeft' || e.code === 'KeyA') return stepMode(-1);
+    if (e.code === 'ArrowRight' || e.code === 'KeyD') return stepMode(1);
+    if (e.code === 'Enter' && isUnlocked(MODE_BY[selMode])) { newGame(selMode); G.started = true; return goScreen('game'); }
+  }
   if (screen !== 'game') { if (e.code === 'Escape' && screen !== 'menu') goScreen('menu'); return; }
   if (lexTab) { if (e.code === 'Escape' || e.code === 'KeyL') { lexTab = null; render(); } return; }
   if (e.code === 'Escape') return goScreen('menu');
