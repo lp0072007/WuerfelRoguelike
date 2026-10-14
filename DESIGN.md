@@ -17,16 +17,26 @@ jede Woche eine immer höhere Rate abbezahlen.
 ## Run-Ende & Spielmodi
 - Ein Run hat (je nach Modus) **4 Wochen**. Der Boss der letzten Woche ist immer der **Finalboss „Der Casinobesitzer“**:
   Rate ×2 und nur 1 Nachwurf. Wer ihn schlägt, hat den Run geschafft.
-- Modi schalten sich nacheinander frei (Sieg im vorherigen Modus):
+- Modi schalten sich verzweigt frei (Sieg im angegebenen Modus). Bot-Gewinnrate = simpler Bot ohne Planung.
 
-| # | Modus | Regeln |
-|---|---|---|
-| 1 | Normaler Run | 4 Wochen, 4 Würfe, 2 Nachwürfe, $4 |
-| 2 | Sparkurs | nur 3 Würfe pro Runde |
-| 3 | Hochstapler | Raten ×1,5, Start mit $8 |
-| 4 | Chaos-Würfel | zufällige Würfel (1–7, selten ★), 2 Materialien, 1 Glücksbringer, Raten ×1,2 |
-| 5 | Marathon | 8 Wochen |
-| 6 | Hardcore | 3 Würfe, 1 Nachwurf, Raten ×1,5 |
+| Modus | Regeln | Freischalten durch | Bot |
+|---|---|---|---|
+| Normaler Run | 4 Wochen, 4 Würfe, 2 Nachwürfe, $4 | – | 13 % |
+| Sparkurs | 3 Würfe pro Runde | Normal | 4 % |
+| Endlos | kein Ende, Raten wachsen ×2,2/Woche ab Woche 8, alle 4 Wochen Finalboss, Rekord | Normal | bis W10 |
+| Glas-Kanone | alle Würfel Glas, Raten ×1,3 | Normal | 13 % |
+| Pleitegeier | $25 Start, kein Rundengeld, nur Zinsen | Sparkurs | 4 % |
+| Hochstapler | Raten ×1,5, $8 Start | Sparkurs | 7 % |
+| Sechser-Fanatiker | Würfel nur 2/4/6, Raten ×1,2 | Glas-Kanone | 10 % |
+| Sudden Death | 1 Wurf, 5 Nachwürfe, Raten ×0,4 | Pleitegeier | 4 % |
+| Chaos-Würfel | Zufallswürfel, 2 Materialien, 1 Glücksbringer, Raten ×1,5 | Hochstapler | 20 % |
+| Bossrush | jede Runde Boss mit 2 Effekten, Raten ×0,9 | Hochstapler | 11 % |
+| Ein-Block-Run | Kategorien 1× pro Run, 1 Wurf, 4 Nachwürfe, Raten ×0,2 (Experte, sehr glücksabhängig) | Sudden Death | 0,2 % |
+| Sammler | 7 Glücksbringer-Plätze, Shop nur Pakete | Chaos | 9 % |
+| Würfelschmied | 6 Würfel, Shop nur Würfel-Upgrades, $8, Raten ×0,7 | Sechser-Fanatiker | 4 % |
+| Marathon | 8 Wochen | Chaos | 0 % |
+| Gezinkt | nächster Wurf sichtbar, Raten ×2 | Bossrush | 1,5 % (Bot nutzt Vorschau nicht) |
+| Hardcore | 3 Würfe, 1 Nachwurf, Raten ×1,5 | Marathon | 0,1 % |
 
 - Bot-Test Normaler Run (simpler Bot, ~14.000 Runs): 12 % gewonnen, 17 % am Finalboss gescheitert,
   28 % schon am ersten Boss. Menschen spielen deutlich besser – trotzdem Woche 1 im Auge behalten.
