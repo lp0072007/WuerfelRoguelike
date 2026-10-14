@@ -4,9 +4,10 @@
 > (Schmidt Spiele / Hasbro). Die Mechanik selbst ist frei.
 
 ## Pitch
-Ein Incremental-Roguelike im Stil von Balatro / Bills Must Be Paid, aufgebaut auf dem
-Würfel-Klassiker mit 5 Würfeln. Du schuldest einem zwielichtigen Würfel-Casino Geld und musst
-jede Woche eine immer höhere Rate abbezahlen.
+Ein Incremental-Roguelike im Stil von Balatro, aufgebaut auf dem Würfel-Klassiker mit 5 Würfeln.
+Du kämpfst dich mit Würfeln durch ein Casino: Jede Runde wartet ein **Gegner mit Lebenspunkten**
+(Gegner → Elite-Gegner → Boss), jeder Wurf macht **Schaden**. Besiegte Gegner geben Geld als Beute für den Shop.
+Am Ende jedes Runs wartet der Finalboss **„Der Casinobesitzer“**.
 
 ## Kernloop
 - Ein Run = **8 Wochen**, jede Woche = **3 Runden** (Kleine Rate, Große Rate, **Boss**).
@@ -24,20 +25,20 @@ jede Woche eine immer höhere Rate abbezahlen.
 | Tutorial | 1 Woche, geskriptete Würfe, 34 Schritte erklären alles (Würfeln, Halten, Block, Rechnung, Shop, Pakete, Boss) | – | – |
 | Normaler Run | 4 Wochen, 4 Würfe, 2 Nachwürfe, $4 | – | 13 % |
 | Sparkurs | 3 Würfe pro Runde | Normal | 4 % |
-| Endlos | kein Ende, Raten wachsen ×2,2/Woche ab Woche 8, alle 4 Wochen Finalboss, Rekord | Normal | bis W10 |
-| Glas-Kanone | alle Würfel Glas, Raten ×1,3 | Normal | 13 % |
+| Endlos | kein Ende, Gegner-HP wachsen ×2,2/Woche ab Woche 8, alle 4 Wochen Finalboss, Rekord | Normal | bis W10 |
+| Glas-Kanone | alle Würfel Glas, Gegner-HP ×1,3 | Normal | 13 % |
 | Pleitegeier | $25 Start, kein Rundengeld, nur Zinsen | Sparkurs | 4 % |
-| Hochstapler | Raten ×1,5, $8 Start | Sparkurs | 7 % |
-| Sechser-Fanatiker | Würfel nur 2/4/6, Raten ×1,2 | Glas-Kanone | 10 % |
-| Sudden Death | 1 Wurf, 5 Nachwürfe, Raten ×0,4 | Pleitegeier | 4 % |
-| Chaos-Würfel | Zufallswürfel, 2 Materialien, 1 Glücksbringer, Raten ×1,5 | Hochstapler | 20 % |
-| Bossrush | jede Runde Boss mit 2 Effekten, Raten ×0,9 | Hochstapler | 11 % |
-| Ein-Block-Run | Kategorien 1× pro Run, 1 Wurf, 4 Nachwürfe, Raten ×0,2 (Experte, sehr glücksabhängig) | Sudden Death | 0,2 % |
+| Hochstapler | Gegner-HP ×1,5, $8 Start | Sparkurs | 7 % |
+| Sechser-Fanatiker | Würfel nur 2/4/6, Gegner-HP ×1,2 | Glas-Kanone | 10 % |
+| Sudden Death | 1 Wurf, 5 Nachwürfe, Gegner-HP ×0,4 | Pleitegeier | 4 % |
+| Chaos-Würfel | Zufallswürfel, 2 Materialien, 1 Glücksbringer, Gegner-HP ×1,5 | Hochstapler | 20 % |
+| Bossrush | jede Runde Boss mit 2 Effekten, Gegner-HP ×0,9 | Hochstapler | 11 % |
+| Ein-Block-Run | Kategorien 1× pro Run, 1 Wurf, 4 Nachwürfe, Gegner-HP ×0,2 (Experte, sehr glücksabhängig) | Sudden Death | 0,2 % |
 | Sammler | 7 Glücksbringer-Plätze, Shop nur Pakete | Chaos | 9 % |
-| Würfelschmied | 6 Würfel, Shop nur Würfel-Upgrades, $8, Raten ×0,7 | Sechser-Fanatiker | 4 % |
+| Würfelschmied | 6 Würfel, Shop nur Würfel-Upgrades, $8, Gegner-HP ×0,7 | Sechser-Fanatiker | 4 % |
 | Marathon | 8 Wochen | Chaos | 0 % |
-| Gezinkt | nächster Wurf sichtbar, Raten ×2 | Bossrush | 1,5 % (Bot nutzt Vorschau nicht) |
-| Hardcore | 3 Würfe, 1 Nachwurf, Raten ×1,5 | Marathon | 0,1 % |
+| Gezinkt | nächster Wurf sichtbar, Gegner-HP ×2 | Bossrush | 1,5 % (Bot nutzt Vorschau nicht) |
+| Hardcore | 3 Würfe, 1 Nachwurf, Gegner-HP ×1,5 | Marathon | 0,1 % |
 
 - Bot-Test Normaler Run (simpler Bot, ~14.000 Runs): 12 % gewonnen, 17 % am Finalboss gescheitert,
   28 % schon am ersten Boss. Menschen spielen deutlich besser – trotzdem Woche 1 im Auge behalten.

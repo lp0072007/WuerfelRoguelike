@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Würfel-Roguelike – Prototyp</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{
   --felt:#11402f;--felt2:#0a281e;--line:#2c5345;--text:#eef4f0;
@@ -14,13 +17,15 @@
 /* Alles in rem: Die Grundschrift wächst mit dem Fenster, damit wächst die ganze Oberfläche */
 html{font-size:clamp(12px,min(1.05vw,1.9vh),22px)}
 *{box-sizing:border-box}
-body{margin:0;color:var(--text);font-family:system-ui,"Segoe UI",sans-serif;
+body{margin:0;color:var(--text);font-family:"Pixelify Sans",ui-monospace,monospace;letter-spacing:.02em;
   background:radial-gradient(circle at 50% 25%,var(--felt),var(--felt2) 75%) fixed}
-button{font:inherit;cursor:pointer;border:none;border-radius:.5rem;padding:.5rem .9rem;background:#2e5e4c;color:var(--text)}
+button{font:inherit;font-weight:600;cursor:pointer;border:2px solid #4f8a72;border-radius:.5rem;padding:.45rem .9rem;background:#2e5e4c;color:var(--text);box-shadow:0 3px 0 #173a2d;transition:transform .06s,box-shadow .06s}
+button:active:not(:disabled){transform:translateY(2px);box-shadow:0 1px 0 #173a2d}
 button:hover:not(:disabled){filter:brightness(1.2)}
 button:disabled{opacity:.4;cursor:default}
-button.primary{background:var(--accent);color:#2a1f00;font-weight:700}
-.app{display:grid;grid-template-columns:15rem minmax(0,1fr) 20rem;gap:.9rem;padding:.9rem;height:100vh;height:100dvh}
+button.primary{background:var(--accent);border-color:#ffe39a;color:#2a1f00;font-weight:700;box-shadow:0 3px 0 #8a5a0c}
+button.primary:active:not(:disabled){box-shadow:0 1px 0 #8a5a0c}
+.app{display:grid;grid-template-columns:minmax(0,1fr) 20rem;gap:.9rem;padding:.9rem;height:100vh;height:100dvh}
 .app>*{min-height:0;overflow:auto}
 /* Großer Bildschirm: Das Spiel passt immer ins Fenster, also nie Seiten-Scrollbalken (z. B. beim Bildschirmwackeln) */
 /* Während des Spielens bleibt die Mitte fest – Wackeln/Hüpfen erzeugt keinen Scrollbalken */
@@ -52,7 +57,7 @@ h2{margin:0 0 .5rem;font-size:.875rem;text-transform:uppercase;letter-spacing:.0
 .debt-of{font-size:1rem;color:var(--muted);font-weight:600}
 .paid{text-align:right}
 .paid .big{font-size:1.3rem;color:var(--muted)}
-/* Lebensleiste der Rate: rot = Restschuld, gelb = gerade abgezogener Schaden (läuft nach) */
+/* Lebensleiste des Gegners: rot = restliche HP, gelb = gerade abgezogener Schaden (läuft nach) */
 .bar.hp{position:relative;height:1.1rem;flex:1;min-width:7rem;border-radius:.5rem;overflow:hidden;
   background:rgba(0,0,0,.45);border:2px solid rgba(0,0,0,.6);box-shadow:inset 0 2px 4px rgba(0,0,0,.6)}
 .hp>div{position:absolute;left:0;top:0;bottom:0}
@@ -61,7 +66,7 @@ h2{margin:0 0 .5rem;font-size:.875rem;text-transform:uppercase;letter-spacing:.0
 /* Effekt-Ebene */
 #fx{position:fixed;inset:0;pointer-events:none;z-index:25}
 .float{position:absolute;font-weight:900;font-size:1.3rem;white-space:nowrap;text-shadow:0 2px 0 rgba(0,0,0,.6),0 0 6px rgba(0,0,0,.5)}
-.f-chips{color:#7cc4ff}.f-mult{color:#ff7a6b}.f-xmult{color:#ff4fd8;font-size:1.55rem}.f-money{color:var(--accent)}
+.f-chips{color:#7cc4ff}.f-mult{color:#ff7a6b}.f-xmult{color:#ff4fd8;font-size:1.55rem}.f-money{color:var(--accent)}.f-loss{color:#ff7a6b}
 .f-crit{color:#ffe14f;font-size:1.8rem;letter-spacing:.05em}
 .controls{position:relative}
 .scorepop{position:absolute;left:50%;top:50%;z-index:5;padding:.4rem .9rem;border-radius:.8rem;text-align:center;white-space:nowrap;
@@ -109,8 +114,11 @@ h2{margin:0 0 .5rem;font-size:.875rem;text-transform:uppercase;letter-spacing:.0
 .block td{padding:.3rem .25rem;border-bottom:1px solid rgba(255,255,255,.06)}
 .block tr.cat{cursor:pointer}
 .block tr.cat:hover:not(.used){background:rgba(255,255,255,.07)}
-.block tr.used{opacity:.35;cursor:default}
-.block tr.sep td{padding:2px;border-bottom:2px solid var(--line)}
+.block tr.used{opacity:.4;cursor:default}
+.block tr.used .cname{text-decoration:line-through;text-decoration-thickness:2px}
+.block tr.grp td{padding:.55rem .25rem .2rem;font-size:.68rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);border-bottom:2px solid var(--line)}
+.block tr.best{background:rgba(95,209,139,.13);box-shadow:inset 3px 0 0 var(--good)}
+.block tr.best .valid{text-shadow:0 0 8px rgba(95,209,139,.7)}
 .block .lv{color:var(--accent);font-size:.7rem}
 .block .val{text-align:right;font-weight:700;white-space:nowrap}
 .block .valid{color:var(--good)}
@@ -283,6 +291,47 @@ h2{margin:0 0 .5rem;font-size:.875rem;text-transform:uppercase;letter-spacing:.0
 .tip-title{font-weight:800;font-size:1rem}
 .tip-type{font-size:.68rem;font-weight:800;text-transform:uppercase;letter-spacing:.05em;margin:.15rem 0 .45rem;color:var(--edge)}
 .tip-type.c-note,.tip-type.c-face{color:#f2d27a}
+/* HUD oben */
+.hud{display:flex;gap:1rem;align-items:center;flex-wrap:wrap;flex-shrink:0;padding:.6rem .8rem}
+.enemy{display:flex;gap:.8rem;align-items:center;flex:1 1 22rem;min-width:0}
+.enemy-art{width:3.6rem;height:3.6rem;flex-shrink:0;padding:.25rem;border-radius:.5rem;background:radial-gradient(circle,rgba(255,255,255,.15),rgba(0,0,0,.35) 75%);border:2px solid var(--line)}
+.enemy.is-boss .enemy-art{border-color:var(--mult);box-shadow:0 0 14px rgba(239,91,79,.45)}
+.enemy-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:.3rem}
+.enemy-top{display:flex;justify-content:space-between;align-items:baseline;gap:.6rem}
+.enemy-name{font-size:1.15rem}
+.enemy.is-boss .enemy-name{color:#ff8a7a}
+.enemy-hp{font-size:.95rem;font-weight:700;white-space:nowrap}
+.enemy-hp .debt-left{font-size:1.25rem;color:#ff8a7a}
+.enemy-sub{font-size:.75rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.enemy-sub.active{color:#ffb3a8}
+.hud .boss{margin:0;padding:0;background:none;border:none;border-radius:0}
+.hud-stats{display:flex;gap:.5rem;flex-wrap:wrap}
+.hs{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.25rem;min-width:4.6rem;padding:.35rem .55rem;border-radius:.5rem;background:rgba(0,0,0,.28);border:1px solid var(--line)}
+.hs-l{font-size:.62rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);white-space:nowrap}
+.hs.money{flex-direction:row;gap:.35rem;min-width:5.5rem}
+.hs.money .ic{width:1.6em;height:1.6em}
+.hs.money b{font-size:1.4rem;color:var(--accent)}
+.hs-small{font-size:.72rem}
+.pips{display:flex;gap:.22rem}
+.pip-dot{width:.62rem;height:.62rem;border-radius:2px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18)}
+.pip-dot.on{background:var(--good);border-color:#a8f0c0;box-shadow:0 0 5px rgba(95,209,139,.6)}
+.pip-dot.r.on{background:var(--chips);border-color:#a8dcff;box-shadow:0 0 5px rgba(78,168,222,.6)}
+.pip-dot.w.on{background:var(--muted);border-color:#c6d6cd;box-shadow:none}
+.pip-dot.cur{background:var(--accent);border-color:#ffe39a;box-shadow:0 0 6px rgba(242,193,78,.7)}
+.pip-dot.boss{border-radius:50%}
+.minibar{width:4.2rem;height:.45rem;border-radius:.3rem;background:rgba(255,255,255,.12);overflow:hidden}
+.minibar>span{display:block;height:100%;background:var(--accent)}
+.minibar.full>span{background:var(--good)}
+/* Werkzeugleiste über dem Block */
+.toolbar{display:flex;gap:.35rem;align-items:center;margin-bottom:.6rem}
+.tb{width:2.3rem;height:2.3rem;padding:.3rem;display:flex;align-items:center;justify-content:center}
+.tb .ic{width:1.3rem;height:1.3rem;margin:0;vertical-align:0}
+.tb-mode{margin-left:auto;font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.block-foot{margin-top:.5rem}
+/* Letzter Wurf als eine Zeile */
+.lastline{margin-top:.6rem;text-align:center;font-size:.85rem;color:var(--muted);cursor:help}
+.lastline b{color:var(--text)}
+.tip-log{margin:.3rem 0 0;padding-left:1rem;font-size:.8rem;color:#c9d6cf}
 #toast{position:fixed;left:50%;top:1rem;transform:translateX(-50%);background:#000c;padding:.6rem 1rem;border-radius:.5rem;opacity:0;transition:opacity .3s;pointer-events:none;z-index:20}
 #toast.show{opacity:1}
 /* Schmale Fenster / Handy: alles untereinander, Seite darf scrollen */
@@ -315,7 +364,7 @@ function weightedPick(list) { const t = list.reduce((s, x) => s + x.w, 0); let r
 // ===================== Balance-Werte =====================
 const WEEK_BASE    = [100, 250, 600, 1400, 3200, 7000, 15000, 32000]; // Ziel der 1. Runde jeder Woche
 const ROUND_FACTOR = [1, 1.5, 2];
-const ROUND_NAMES  = ['Kleine Rate', 'Große Rate', 'Boss-Rate'];
+const ROUND_NAMES  = ['Gegner', 'Elite-Gegner', 'Boss'];
 const ROUND_REWARD = [3, 4, 5];
 const MAX_CHARMS = 5;
 const UPPER_BONUS_AT = 63;
@@ -347,8 +396,8 @@ const BOSSES = [
   { id: 'thief',   name: 'Der Dieb',              desc: 'Ein zufälliger Glücksbringer ist diese Runde deaktiviert' },
   { id: 'tax',     name: 'Der Steuereintreiber',  desc: '1 Wurf weniger in dieser Runde' },
 ];
-// Am Ende jedes Runs: kombiniert eine höhere Rate mit dem Geizhals-Effekt
-const FINAL_BOSS = { id: 'final', name: 'Der Casinobesitzer', desc: 'Finalboss! Rate doppelt so hoch und nur 1 Nachwurf pro Wurf',
+// Am Ende jedes Runs: doppelt so viele Lebenspunkte + Geizhals-Effekt
+const FINAL_BOSS = { id: 'final', name: 'Der Casinobesitzer', desc: 'Finalboss! Doppelt so viele Lebenspunkte und nur 1 Nachwurf pro Wurf',
   effects: ['miser'], targetMult: 2 };
 
 // ===================== Spielmodi =====================
@@ -362,19 +411,19 @@ const MODES = [
   { id: 'sparkurs', name: 'Sparkurs',          art: 'piggy',        weeks: 4, throws: 3, rerolls: 2, money: 4, targetMult: 1, req: 'normal',
     rules: ['Nur <b>3 Würfe</b> pro Runde', 'Jeder Wurf muss sitzen'] },
   { id: 'endlos',   name: 'Endlos',            art: 'ic-infinity',  weeks: Infinity, throws: 4, rerolls: 2, money: 4, targetMult: 1, req: 'normal', endless: true,
-    rules: ['Es gibt <b>kein Ende</b>: Die Raten wachsen immer weiter', 'Alle 4 Wochen kommt der Casinobesitzer', 'Wie weit kommst du? Dein Rekord wird gespeichert'] },
+    rules: ['Es gibt <b>kein Ende</b>: Die Gegner werden immer stärker', 'Alle 4 Wochen kommt der Casinobesitzer', 'Wie weit kommst du? Dein Rekord wird gespeichert'] },
   { id: 'glas',     name: 'Glas-Kanone',       art: 'die-glass',    weeks: 4, throws: 4, rerolls: 2, money: 4, targetMult: 1.3, req: 'normal', glass: true,
-    rules: ['Alle Würfel sind <b>Glaswürfel</b> (×2 Mult, wenn sie zählen)', 'Jeder kann zerbrechen und wird dann normal', 'Raten ×1,3'] },
+    rules: ['Alle Würfel sind <b>Glaswürfel</b> (×2 Mult, wenn sie zählen)', 'Jeder kann zerbrechen und wird dann normal', 'Gegner-HP ×1,3'] },
   { id: 'pleite',   name: 'Pleitegeier',       art: 'ic-bill',      weeks: 4, throws: 4, rerolls: 2, money: 25, targetMult: 1, req: 'sparkurs', noIncome: true,
     rules: ['Start mit <b>$25</b>', 'Nach Runden gibt es <b>kein Geld</b>, nur Zinsen', 'Jeder Euro muss sitzen'] },
   { id: 'hoch',     name: 'Hochstapler',       art: 'ic-trophy',    weeks: 4, throws: 4, rerolls: 2, money: 8, targetMult: 1.5, req: 'sparkurs',
-    rules: ['Alle Raten <b>×1,5</b>', 'Dafür Start mit <b>$8</b>'] },
+    rules: ['Alle Gegner-HP <b>×1,5</b>', 'Dafür Start mit <b>$8</b>'] },
   { id: 'sechser',  name: 'Sechser-Fanatiker', art: 'face6',        weeks: 4, throws: 4, rerolls: 2, money: 4, targetMult: 1.2, req: 'glas', evenDice: true,
-    rules: ['Alle Würfel haben nur <b>2, 4 und 6</b>', 'Straßen fast unmöglich, Päsche sehr leicht', 'Raten ×1,2'] },
+    rules: ['Alle Würfel haben nur <b>2, 4 und 6</b>', 'Straßen fast unmöglich, Päsche sehr leicht', 'Gegner-HP ×1,2'] },
   { id: 'sudden',   name: 'Sudden Death',      art: 'ic-boom',      weeks: 4, throws: 1, rerolls: 5, money: 4, targetMult: 0.4, req: 'pleite',
-    rules: ['Nur <b>1 Wurf</b> pro Runde', 'Dafür <b>5 Nachwürfe</b> und kleinere Raten', 'Jeder Wurf entscheidet alles'] },
+    rules: ['Nur <b>1 Wurf</b> pro Runde', 'Dafür <b>5 Nachwürfe</b> und schwächere Gegner', 'Jeder Wurf entscheidet alles'] },
   { id: 'chaos',    name: 'Chaos-Würfel',      art: 'faceW',        weeks: 4, throws: 4, rerolls: 2, money: 6, targetMult: 1.5, req: 'hoch', chaos: true,
-    rules: ['Start mit <b>verrückten Zufallswürfeln</b>', '1 zufälliger Glücksbringer', 'Raten ×1,5'] },
+    rules: ['Start mit <b>verrückten Zufallswürfeln</b>', '1 zufälliger Glücksbringer', 'Gegner-HP ×1,5'] },
   { id: 'bossrush', name: 'Bossrush',          art: 'ic-devil',     weeks: 4, throws: 4, rerolls: 2, money: 6, targetMult: 0.9, req: 'hoch', bossrush: true,
     rules: ['<b>Jede Runde</b> ist ein Boss', 'Immer <b>zwei Boss-Effekte</b> gleichzeitig', 'Keine einfachen Runden'] },
   { id: 'einblock', name: 'Ein-Block-Run',     art: 'ic-list',      weeks: 4, throws: 1, rerolls: 4, money: 4, targetMult: 0.2, req: 'sudden', oneBlock: true,
@@ -382,13 +431,13 @@ const MODES = [
   { id: 'sammler',  name: 'Sammler',           art: 'pack-charmMega', weeks: 4, throws: 4, rerolls: 2, money: 6, targetMult: 1, req: 'chaos', maxCharms: 7, packsOnly: true,
     rules: ['<b>7 Plätze</b> für Glücksbringer', 'Der Shop verkauft <b>nur Pakete</b>'] },
   { id: 'schmied',  name: 'Würfelschmied',     art: 'ic-toolbox',   weeks: 4, throws: 4, rerolls: 2, money: 8, targetMult: 0.7, req: 'sechser', sixDice: true, dieShop: true,
-    rules: ['Du startest mit <b>6 Würfeln</b>', 'Der Shop verkauft nur <b>Würfel-Upgrades</b>, keine Glücksbringer', 'Start mit $8, Raten ×0,7'] },
+    rules: ['Du startest mit <b>6 Würfeln</b>', 'Der Shop verkauft nur <b>Würfel-Upgrades</b>, keine Glücksbringer', 'Start mit $8, Gegner-HP ×0,7'] },
   { id: 'marathon', name: 'Marathon',          art: 'road',         weeks: 8, throws: 4, rerolls: 2, money: 4, targetMult: 1, req: 'chaos',
     rules: ['<b>8 Wochen</b> statt 4', 'Hier zählt dein Build'] },
   { id: 'gezinkt',  name: 'Gezinkt',           art: 'eye',          weeks: 4, throws: 4, rerolls: 2, money: 4, targetMult: 2, req: 'bossrush', peek: true,
-    rules: ['Du siehst den <b>nächsten Wurf</b> schon vorher', 'Dafür alle Raten <b>×2</b>'] },
+    rules: ['Du siehst den <b>nächsten Wurf</b> schon vorher', 'Dafür alle Gegner-HP <b>×2</b>'] },
   { id: 'hardcore', name: 'Hardcore',          art: 'ic-skull',     weeks: 4, throws: 3, rerolls: 1, money: 4, targetMult: 1.5, req: 'marathon',
-    rules: ['3 Würfe, <b>1 Nachwurf</b>', 'Alle Raten ×1,5', 'Nur für Profis'] },
+    rules: ['3 Würfe, <b>1 Nachwurf</b>', 'Alle Gegner-HP ×1,5', 'Nur für Profis'] },
 ];
 const MODE_BY = Object.fromEntries(MODES.map(m => [m.id, m]));
 const progress = Object.assign({ wins: {}, best: {} },
@@ -660,12 +709,20 @@ Object.assign(ART, {
   'ic-infinity': px16(['..bbb.....bbb..', '.bBBBb...bBBBb.', 'bB...Bb.bB...Bb', 'bB....bBb....Bb', 'bB...Bb.bB...Bb', '.bBBBb...bBBBb.', '..bbb.....bbb..'], { b: '#2f6fa8', B: '#7cc4ff' }),
   'ic-skull': px16(['..wwwwww..', '.wwwwwwww.', 'wwwwwwwwww', 'wkkwwwwkkw', 'wkkwwwwkkw', 'wwwwkkwwww', '.wwwwwwww.', '..wkwkwk..', '..wwwwww..'],
     { w: '#eae6da', k: '#2a2420' }),
+  'ic-coin': px16(['..dddddd..', '.dyYYyyyd.', 'dyYyyyyyyd', 'dyYyyddyyd', 'dyyyyddyyd', 'dyyyyddyyd', 'dyyyyddyyd', 'dyyyyyyyyd', '.dyyyyyyd.', '..dddddd..'],
+    { y: '#ffd23f', Y: '#fff3b8', d: '#b9820c' }),
+  'ic-goon': px16(['....gggg....', '..gggggggg..', '.gGGgggggggg', '.gGwkggwkgg.', 'gggwkggwkggg', 'gggggggggggg', 'ggggkkkkgggg', 'gggggggggggg', '.dddddddddd.'],
+    { g: '#5fd18b', G: '#a8f0c0', d: '#2f8a4f', w: '#ffffff', k: '#1a1a1a' }),
+  'ic-brute': px16(['d..........d', 'dd..pppp..dd', '.dpppppppppd', '.pkkppppkkp.', 'ppwkppppwkpp', 'pppppppppppp', 'ppkwkwkwkkpp', 'pppppppppppp', '.dddddddddd.'],
+    { p: '#9b6ee0', d: '#4a2a80', w: '#ffffff', k: '#1a1a1a' }),
+  'ic-tophat': px16(['...kkkkkk...', '...kkkkkk...', '...krrrrk...', '.kkkkkkkkkk.', '..ssssssss..', '..sksssksd..', '..ssssssss..', '..skkkkkks..', '...ssssss...', '..rrrwwrrr..'],
+    { k: '#1a1a1a', r: '#d9433a', s: '#f1c9a0', d: '#ffd23f', w: '#ffffff' }),
   'ic-full': px16(['www....www', 'w........w', 'w........w', '..........', '..........', '..........', '..........', 'w........w', 'w........w', 'www....www'],
     { w: '#e6e6e6' }),
 });
 const ICON_ART = {
   dice: 'die-plain', clover: 'clover', note: 'note', spark: 'ic-spark', gift: 'ic-gift', ticket: 'voucher', check: 'ic-check',
-  x: 'ic-x', toolbox: 'ic-toolbox', book: 'ic-book', star: 'star', devil: 'ic-devil', money: 'ic-bill', boom: 'ic-boom',
+  coin: 'ic-coin', skull: 'ic-skull', x: 'ic-x', toolbox: 'ic-toolbox', book: 'ic-book', star: 'star', devil: 'ic-devil', money: 'ic-bill', boom: 'ic-boom',
   lock: 'ic-lock', party: 'ic-party', list: 'ic-list', trophy: 'ic-trophy', bulb: 'ic-bulb', sound: 'ic-sound', mute: 'ic-mute', full: 'ic-full',
 };
 // Platzhalter wie :clover: im HTML werden zu Pixel-Icons
@@ -684,18 +741,18 @@ const art = key => artCache[key] || (artCache[key] = (ART[key] || ART.clover)().
 // Jeder Schritt: text, hl = hervorgehobenes Element, on = Aktion, die weiterschaltet,
 // next = "Weiter"-Knopf, when = Schritt wird erst angezeigt, wenn die Bedingung stimmt.
 const TUT_STEPS = [
-  { text: '<b>Willkommen!</b> Du schuldest dem Würfel-Casino Geld. Jede Runde musst du eine <b>Rate</b> abbezahlen: Jeder Wurf macht Schaden an der <b style="color:#ff7a6b">roten Leiste</b>. Ist sie leer, ist die Rate bezahlt. Schaffst du das nicht, ist der Run vorbei. Ein Run hat 4 Wochen mit je 3 Runden, am Ende wartet der <b>Casinobesitzer</b> als Finalboss.',
+  { text: '<b>Willkommen!</b> Du kämpfst dich mit Würfeln durch das Casino. Jede Runde wartet ein <b>Gegner</b>: Jeder Wurf macht Schaden an seinen <b style="color:#ff7a6b">Lebenspunkten</b>. Ist die Leiste leer, ist er besiegt. Schaffst du das nicht, ist der Run vorbei. Ein Run hat 4 Wochen mit je 3 Runden, am Ende wartet der <b>Casinobesitzer</b> als Finalboss.',
     hl: '.scorebox', next: true },
   { text: 'Drück <b>Würfeln</b> (oder die Leertaste).', hl: '[data-act=roll]', on: 'roll' },
   { text: 'Klick Würfel an (oder Taste 1–5), um sie zu <b>halten</b>: Sie wandern in den <b>Halteplatz</b>. Nochmal klicken legt sie zurück. Dann <b>Nachwürfeln</b>: Nur die Würfel auf dem Tisch werden neu geworfen. Das geht 2× pro Wurf.',
     hl: '.holdbar', on: 'reroll', next: true },
   { text: 'Rechts im <b>Block</b> siehst du, wie viele Punkte jede Kategorie mit deinen Würfeln gerade bringt. <span style="color:var(--good)">Grün</span> = gültig. Klick eine an, um den Wurf einzutragen.',
     hl: '.block', on: 'score', when: () => G.phase === 'play' && G.rolled },
-  { text: 'So werden Punkte berechnet: <span class="chipsc">Chips</span> × <span class="multc">Mult</span>. Chips = Grundwert der Kategorie + Augensumme. Darunter steht jeder Effekt, der ausgelöst hat.',
-    hl: '.result', next: true, when: () => G.phase === 'play' && G.last },
+  { text: 'So werden Punkte berechnet: <span class="chipsc">Chips</span> × <span class="multc">Mult</span>. Chips = Grundwert der Kategorie + Augensumme. Fahr über „Letzter Wurf“, um jeden Effekt zu sehen, der ausgelöst hat.',
+    hl: '.lastline', next: true, when: () => G.phase === 'play' && G.last },
   { text: '<b>Wichtig:</b> Jede Kategorie darf nur <b>einmal pro Woche</b> benutzt werden (:check: = verbraucht). Heb dir starke Kategorien für schwere Runden auf! Schaffst du 63 Augen in Einser–Sechser, gibt es den <b>Oberen Bonus</b> (×2 Mult).',
     hl: '.block', next: true, when: () => G.phase === 'play' },
-  { text: '<b>Rate bezahlt!</b> Du bekommst Geld: Grundbelohnung + $1 pro übrigem Wurf + Zinsen ($1 pro $5 gespart, max. $5). Sparen lohnt sich also!',
+  { text: '<b>Gegner besiegt!</b> Als Beute bekommst du Geld: Grundbelohnung + $1 pro übrigem Wurf + Zinsen ($1 pro $5 gespart, max. $5). Sparen lohnt sich also!',
     hl: '.shopreward', next: true, when: inShop },
   { text: 'Willkommen im <b>Shop</b>! Es gibt zwei Arten von Verbesserungen, die du an der Farbe erkennst: <b style="color:#c9a6ff">:clover: Glücksbringer</b> (lila, links) und <b style="color:#8cc8f0">:toolbox: Items</b> (blau, rechts). <b>Fahr mit der Maus über eine Karte</b>, um zu sehen, was sie macht.',
     hl: '.shopcols', next: true, when: inShop },
@@ -709,9 +766,9 @@ const TUT_STEPS = [
     hl: '.mydice', next: true, when: inShop },
   { text: '<b>Neu mischen</b> zeigt neue Angebote (wird jedes Mal $1 teurer). Mit <b>Weiter</b> geht es in die nächste Runde. Probier ruhig etwas zu kaufen!',
     hl: '.shopctrl', next: true, when: inShop },
-  { text: '<b>Boss-Runde!</b> Jede Woche endet mit einem Boss, der eine Spezialregel hat. Sie steht links. Den Boss der Woche siehst du schon vorher, damit du planen kannst.',
+  { text: '<b>Boss-Runde!</b> Jede Woche endet mit einem Boss, der eine Spezialregel hat. Sie steht unter dem Gegner. Den Boss der Woche siehst du schon vorher, damit du planen kannst.',
     hl: '.boss', next: true, when: () => G.phase === 'play' && G.round === 3 },
-  { text: 'Das war das Tutorial. Viel Glück beim Abbezahlen! :dice: Im <b>:book: Lexikon</b> links (oder Taste <b>L</b>) kannst du jederzeit nachschlagen, was Würfel, Glücksbringer und Pakete machen.',
+  { text: 'Das war das Tutorial. Viel Glück beim Abbezahlen! :dice: Im <b>:book: Lexikon</b> rechts oben (oder Taste <b>L</b>) kannst du jederzeit nachschlagen, was Würfel, Glücksbringer und Pakete machen.',
     next: true, when: () => G.phase === 'play' },
 ];
 // Tipps erscheinen einmalig, sobald die Situation zum ersten Mal eintritt (nur solange das Tutorial läuft)
@@ -1127,7 +1184,7 @@ function playScoreAnim(cat, r, prevScore, after) {
   later(finish, t);
 }
 
-// Die Schadenszahl fliegt auf die Lebensleiste der Rate
+// Die Schadenszahl fliegt auf die Lebensleiste des Gegners
 function damageHit(fromEl, total, prev, later) {
   const hp = document.querySelector('.scorebox .hp');
   if (!hp) return;
@@ -1175,11 +1232,10 @@ function damageHit(fromEl, total, prev, later) {
     };
     requestAnimationFrame(tick);
     later(() => { num.textContent = fmt(left); }, 520);
-    box.querySelector('.paid-num').textContent = fmt(G.score);
     if (paid) later(() => {
       const st = document.createElement('div');
       st.className = 'stamp';
-      st.textContent = 'BEZAHLT!';
+      st.textContent = 'BESIEGT!';
       fx.appendChild(st);
       st.animate([{ transform: 'translate(-50%,-50%) rotate(-12deg) scale(3)', opacity: 0 }, { transform: 'translate(-50%,-50%) rotate(-12deg) scale(1)', opacity: 1 }],
         { duration: 260, easing: 'cubic-bezier(.3,1.4,.5,1)', fill: 'forwards' });
@@ -1358,21 +1414,34 @@ function renderCharms() {
 }
 
 function renderBlock() {
+  const live = G.rolled && G.phase === 'play' && !G.animating;
+  const prev = {};
+  if (live) CATS.forEach(c => { if (!G.used.has(c.id)) prev[c.id] = calc(c, true); });
+  const best = Object.entries(prev).filter(([, r]) => r.valid).sort((x, y) => y[1].total - x[1].total)[0]?.[0];
   const rows = CATS.map((cat, idx) => {
-    const lv = G.levels[cat.id];
-    const used = G.used.has(cat.id);
-    let val = `<span class="small">${cat.chips + cat.lvChips * (lv - 1)}×${cat.mult + cat.lvMult * (lv - 1)}</span>`;
+    const lv = G.levels[cat.id], used = G.used.has(cat.id);
+    const chips = cat.chips + cat.lvChips * (lv - 1), mult = cat.mult + cat.lvMult * (lv - 1);
+    let val = `<span class="small">${chips}×${mult}</span>`;
     if (used) val = ':check:';
-    else if (G.rolled && G.phase === 'play' && !G.animating) {
-      const r = calc(cat, true);
-      val = r.valid ? `<span class="valid">${fmt(r.total)}</span>` : '<span class="strike">streichen</span>';
-    }
-    const sep = idx === 6 ? '<tr class="sep"><td colspan="2"></td></tr>' : '';
-    return `${sep}<tr class="cat ${used ? 'used' : ''}" data-act="cat" data-v="${cat.id}">
-      <td>${cat.name} <span class="lv">Lv.${lv}</span></td><td class="val">${val}</td></tr>`;
+    else if (live) val = prev[cat.id].valid ? `<span class="valid">${fmt(prev[cat.id].total)}</span>` : '<span class="strike">streichen</span>';
+    const tip = `<div class="tip-title">${cat.name} <span class="lv">Lv.${lv}</span></div>`
+      + `<div class="tip-type">${CAT_RULES[cat.id] || `nur die ${cat.n}er zählen`}</div>`
+      + `<div>Grundwert: <span class="chipsc">${chips} Chips</span> × <span class="multc">${mult} Mult</span></div>`
+      + (used ? '<div style="color:var(--muted);margin-top:.3rem">Diese Woche schon benutzt</div>' : '');
+    const head = idx === 0 ? '<tr class="grp"><td colspan="2">Oben · nur passende Würfel zählen</td></tr>'
+               : idx === 6 ? '<tr class="grp"><td colspan="2">Unten · alle Würfel zählen</td></tr>' : '';
+    return `${head}<tr class="cat ${used ? 'used' : ''} ${cat.id === best ? 'best' : ''}" data-act="cat" data-v="${cat.id}" data-tip="${esc(tip)}">
+      <td><span class="cname">${cat.name}</span> <span class="lv">Lv.${lv}</span></td><td class="val">${val}</td></tr>`;
   });
-  return `<h2>Block · Woche ${G.week}</h2><table class="block">${rows.join('')}</table>
-    <div class="small" style="margin-top:8px">Jede Kategorie einmal pro Woche. Ungültige Kategorie wählen = streichen.</div>`;
+  return `<div class="toolbar">
+      <button class="tb" data-act="toMenu" title="Menü (Esc)">:list:</button>
+      <button class="tb" data-act="lex" data-v="upgrades" title="Lexikon (L)">:book:</button>
+      <button class="tb" data-act="mute" title="Sound an/aus">${settings.sound ? ':sound:' : ':mute:'}</button>
+      <button class="tb" data-act="fullscreen" title="Vollbild">:full:</button>
+      <span class="tb-mode">${G.mode.name}</span>
+    </div>
+    <h2>Block · Woche ${G.week}</h2><table class="block">${rows.join('')}</table>
+    <div class="small block-foot">Jede Kategorie 1× pro Woche · Ungültig wählen = streichen</div>`;
 }
 
 function dieHTML(i) {
@@ -1412,21 +1481,47 @@ function playDieMoves(before) {
   if (moved) setTimeout(() => clack(0.18, 1200), 260);
 }
 
+const pips = (total, on, cls = '') => Array.from({ length: Math.max(total, on) }, (_, i) => `<span class="pip-dot ${cls} ${i < on ? 'on' : ''}"></span>`).join('');
+function renderHud() {
+  const shop = G.phase === 'shop', boss = isBossRound();
+  const hpLeft = Math.max(0, G.target - G.score), pct = hpLeft / G.target * 100;
+  const enemyArt = boss && G.boss.id === 'final' ? 'ic-tophat' : boss ? 'ic-devil' : G.round === 2 ? 'ic-brute' : 'ic-goon';
+  const upper = Math.min(G.upperSum, UPPER_BONUS_AT);
+  const rerTotal = G.rolled ? G.rerollsLeft + G.rerollsUsed : G.rerollsLeft;
+  const nextName = G.round < 3 ? (G.round + 1 === 3 || G.mode.bossrush ? 'Boss' : ROUND_NAMES[G.round]) : 'Neue Woche';
+  const enemy = shop
+    ? `<div class="scorebox enemy"><div class="enemy-art">${art('ic-gift')}</div><div class="enemy-main">
+         <div class="enemy-top"><b class="enemy-name">Shop</b><span class="enemy-hp">Als Nächstes: ${nextName}</span></div>
+         <div class="enemy-sub">Gib deine Beute aus oder spar sie für Zinsen.</div></div></div>`
+    : `<div class="scorebox enemy ${boss ? 'is-boss' : ''}">
+         <div class="enemy-art">${art(enemyArt)}</div>
+         <div class="enemy-main">
+           <div class="enemy-top"><b class="enemy-name">${boss ? G.boss.name : ROUND_NAMES[G.round - 1]}</b>
+             <span class="enemy-hp">HP <span class="debt-left">${fmt(hpLeft)}</span> / ${fmt(G.target)}</span></div>
+           <div class="bar hp"><div class="ghost" style="width:${pct}%"></div><div class="fill" style="width:${pct}%"></div></div>
+           <div class="boss enemy-sub ${boss ? 'active' : ''}">${boss ? ':devil: ' + G.boss.desc : `Boss dieser Woche: <b>${G.boss.name}</b> · ${G.boss.desc}`}</div>
+         </div></div>`;
+  return `<div class="hud panel">
+    ${enemy}
+    <div class="hud-stats lage">
+      <div class="hs money"><span class="hs-ic">:coin:</span><b>$${G.money}</b></div>
+      ${shop ? '' : `<div class="hs"><span class="hs-l">Würfe</span><span class="pips">${pips(G.throwsThisRound, G.throwsLeft)}</span></div>
+      <div class="hs"><span class="hs-l">Nachwürfe</span><span class="pips">${pips(rerTotal, G.rerollsLeft, 'r')}</span></div>`}
+      <div class="hs"><span class="hs-l">Woche ${G.week}${G.mode.endless ? '' : '/' + G.weeks}</span><span class="pips">${[1, 2, 3].map(r =>
+        `<span class="pip-dot w ${r < G.round || (shop && r === G.round) ? 'on' : ''} ${r === G.round && !shop ? 'cur' : ''} ${r === 3 ? 'boss' : ''}"></span>`).join('')}</span></div>
+      <div class="hs stat-upper"><span class="hs-l">Oberer Bonus</span><span class="minibar ${G.upperBonus ? 'full' : ''}"><span style="width:${upper / UPPER_BONUS_AT * 100}%"></span></span>
+        <b class="hs-small">${G.upperBonus ? ':star: ×2' : `${upper}/${UPPER_BONUS_AT}`}</b></div>
+    </div>
+  </div>`;
+}
+
 function renderPlay() {
-  const left = Math.max(0, G.target - G.score), pct = left / G.target * 100;
   const canReroll = G.rolled && G.rerollsLeft > 0 && G.dice.some(d => !d.held);
-  const last = G.last ? `<div class="panel result">
-      <div>${G.last.name}</div>
-      <div class="formula"><span class="chipsc">${fmt(G.last.chips)}</span> × <span class="multc">${fmtM(G.last.mult)}</span> = ${fmt(G.last.total)}</div>
-      <ul>${G.last.log.map(l => `<li>${l}</li>`).join('')}</ul></div>` : '';
+  // Letzter Wurf: nur eine Zeile, die Details gibt es beim Drüberfahren
+  const last = G.last ? `<div class="lastline result" data-tip="${esc(`<div class="tip-title">${G.last.name}</div><ul class="tip-log">${G.last.log.map(l => `<li>${l}</li>`).join('')}</ul>`)}">
+      Letzter Wurf: <b>${G.last.name}</b> · <span class="chipsc">${fmt(G.last.chips)}</span> × <span class="multc">${fmtM(G.last.mult)}</span> = <b>${fmt(G.last.total)}</b></div>` : '';
   return `
     <div class="panel playpanel">
-      <div class="scorebox">
-        <div><div class="small">${isBossRound() ? ':devil: ' + G.boss.name : ':money: ' + ROUND_NAMES[G.round - 1]}</div>
-          <div class="big"><span class="debt-left">${fmt(left)}</span><span class="debt-of"> / ${fmt(G.target)}</span></div></div>
-        <div class="bar hp"><div class="ghost" style="width:${pct}%"></div><div class="fill" style="width:${pct}%"></div></div>
-        <div class="paid"><div class="small">Bezahlt</div><div class="big paid-num">${fmt(G.score)}</div></div>
-      </div>
       <div class="dicerow tray">${G.dice.map((d, i) => i).filter(i => !G.dice[i].held).map(dieHTML).join('')
         || '<div class="small">Alle Würfel gehalten</div>'}</div>
       <div class="holdbar">
@@ -1441,8 +1536,8 @@ function renderPlay() {
         ${G.mode.peek && G.rolled && !G.animating && G.throwsLeft > 1 && G.peekNext
           ? `<div class="peek">:spark: Nächster Wurf: ${G.peekNext.map(f => `<span class="facechip">${faceLabel(f)}</span>`).join(' ')}</div>` : ''}
       </div>
-    </div>
-    ${last}`;
+      ${last}
+    </div>`;
 }
 
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
@@ -1490,7 +1585,7 @@ function renderShop() {
   const cards = kind => s.offers.map((o, i) => o.kind === kind ? offerCard(o, buyButton(o, i)) : '').join('');
   return `
     <div class="panel shopreward">
-      <h2>Rate bezahlt! :party:</h2>
+      <h2>Gegner besiegt! :party: Deine Beute:</h2>
       <div>+$${s.reward} Belohnung · +$${s.left} übrige Würfe · +$${s.interest} Zinsen</div>
     </div>
     <div class="panel">
@@ -1734,7 +1829,7 @@ function goScreen(s) { screen = s; lexTab = null; render(); clack(0.25, 1400); }
 
 function renderOverlay() {
   if (G.phase === 'over') return `<div class="overlay"><div class="panel">
-    <h1>Pleite! :money:</h1><p>Das Casino hat dich in <b>Woche ${G.week}${G.mode.endless ? '' : ' von ' + G.weeks}</b>, ${isBossRound() ? G.boss.name : ROUND_NAMES[G.round - 1]} erwischt.${G.mode.endless ? `<br>Dein Rekord: <b>Woche ${Math.ceil((progress.best.endlos || 0) / 3)}</b>` : ''}</p>
+    <h1>Niederlage! :skull:</h1><p>Das Casino hat dich in <b>Woche ${G.week}${G.mode.endless ? '' : ' von ' + G.weeks}</b>, ${isBossRound() ? G.boss.name : ROUND_NAMES[G.round - 1]} erwischt.${G.mode.endless ? `<br>Dein Rekord: <b>Woche ${Math.ceil((progress.best.endlos || 0) / 3)}</b>` : ''}</p>
     <p>${fmt(G.score)} / ${fmt(G.target)} Punkte · Bester Treffer: ${fmt(G.stats.bestHit)}</p><button class="primary" data-act="restart">Neuer Run</button> <button data-act="toMenu">Hauptmenü</button></div></div>`;
   if (G.phase === 'win' && G.mode.tutorial) return `<div class="overlay"><div class="panel">
     <h1>Tutorial geschafft! :trophy:</h1>
@@ -1756,9 +1851,9 @@ const heldIs = idx => G.dice.every((d, i) => d.held === idx.includes(i));
 const sumDice = () => G.dice.reduce((t, d) => t + (+d.value || 0), 0);
 const calm2 = () => G.phase === 'play' && !G.animating && !G.scoring;
 const TR = [
-  { text: '<b>Willkommen im Tutorial-Run!</b> Hier lernst du alles Schritt für Schritt. Du schuldest dem Casino Geld: Die <b style="color:#ff7a6b">rote Leiste</b> oben ist die <b>Rate</b> dieser Runde. Jeder Wurf macht Schaden daran. Ist sie leer, ist die Rate bezahlt.',
+  { text: '<b>Willkommen im Tutorial-Run!</b> Hier lernst du alles Schritt für Schritt. Du kämpfst dich mit Würfeln durch das Casino. Oben siehst du deinen <b>Gegner</b> und seine <b style="color:#ff7a6b">Lebenspunkte</b>. Jeder Wurf macht Schaden. Ist die Leiste leer, ist er besiegt.',
     hl: '.scorebox', next: true },
-  { text: 'Links siehst du deine <b>Lage</b>: die Woche, dein Geld, wie viele <b>Würfe</b> du in dieser Runde noch hast (4) und wie oft du pro Wurf <b>nachwürfeln</b> darfst (2).',
+  { text: 'Neben dem Gegner siehst du deine <b>Lage</b>: deine <b>Münzen</b>, wie viele <b>Würfe</b> du in dieser Runde noch hast (grüne Punkte) und wie oft du pro Wurf <b>nachwürfeln</b> darfst (blaue Punkte), dazu die Woche.',
     hl: '.lage', next: true },
   { text: 'Los geht\'s: Drück <b>Würfeln</b> (oder die Leertaste).', hl: '[data-act=roll]', allow: ['roll'], on: 'roll', force: [6, 2, 6, 3, 1] },
   { text: 'Du hast <b>zwei 6er</b>! Klick beide an, um sie zu <b>halten</b>. Gehaltene Würfel wandern in den Halteplatz und werden beim Nachwürfeln nicht neu geworfen. (Nochmal klicken legt sie zurück.)',
@@ -1769,16 +1864,16 @@ const TR = [
     hl: '.block', next: true, when: calm2 },
   { text: () => `So wird gerechnet: <b>(Grund-Chips + Augen) × Mult</b>. Dreierpasch: <span class="chipsc">15</span> + ${sumDice()} Augen = <span class="chipsc">${15 + sumDice()} Chips</span> × <span class="multc">2 Mult</span> = <b>${calc(CAT_BY.three, true).total}</b>. Klick im Block auf <b>Dreierpasch</b>.`,
     hl: '[data-act=cat][data-v=three]', allow: ['score'], requireCat: 'three', on: 'score', when: calm2 },
-  { text: () => `Treffer! <b>${fmt(G.last.total)}</b> Schaden an der Rate. Dreierpasch hat jetzt einen Haken :check:: Jede Kategorie darf nur <b>einmal pro Woche</b> benutzt werden. Überleg also gut, wofür du welche Kategorie nimmst!`,
+  { text: () => `Treffer! <b>${fmt(G.last.total)}</b> Schaden am Gegner. Dreierpasch hat jetzt einen Haken :check:: Jede Kategorie darf nur <b>einmal pro Woche</b> benutzt werden. Überleg also gut, wofür du welche Kategorie nimmst!`,
     hl: '.block', next: true, when: calm2 },
-  { text: 'Die Rate ist noch nicht ganz bezahlt. Nächster Wurf: <b>Würfeln</b>!', hl: '[data-act=roll]', allow: ['roll'], on: 'roll', force: [3, 5, 2, 5, 3] },
+  { text: 'Der Gegner steht noch. Nächster Wurf: <b>Würfeln</b>!', hl: '[data-act=roll]', allow: ['roll'], on: 'roll', force: [3, 5, 2, 5, 3] },
   { text: 'Zwei 3er und zwei 5er: fast ein <b>Full House</b> (3 gleiche + 2 gleiche)! Halte die <b>beiden 3er und die beiden 5er</b>.',
     hl: '.tray', allow: ['hold'], until: () => heldIs([0, 1, 3, 4]), when: calm2 },
   { text: '<b>Nachwürfeln</b>: Nur die 2 wird neu geworfen.', hl: '[data-act=roll]', allow: ['reroll'], on: 'reroll', force: [5] },
-  { text: () => `<b>Full House!</b> 35 Grund-Chips und ×3 Mult. Das reicht für die Rate: Wähle <b>Full House</b> (${calc(CAT_BY.full, true).total} Punkte).`,
+  { text: () => `<b>Full House!</b> 35 Grund-Chips und ×3 Mult. Das reicht, um ihn zu besiegen: Wähle <b>Full House</b> (${calc(CAT_BY.full, true).total} Punkte).`,
     hl: '[data-act=cat][data-v=full]', allow: ['score'], requireCat: 'full', on: 'score', when: calm2 },
   // ---- Shop 1 ----
-  { text: () => `<b>Rate bezahlt!</b> Dafür gibt es Geld: <b>$${G.shop.reward}</b> Belohnung + <b>$${G.shop.left}</b> für übrige Würfe ($1 pro Wurf) + <b>$${G.shop.interest}</b> Zinsen ($1 pro $5, die du hattest). Schnell bezahlen und sparen lohnt sich also!`,
+  { text: () => `<b>Gegner besiegt!</b> Als Beute gibt es Geld: <b>$${G.shop.reward}</b> Belohnung + <b>$${G.shop.left}</b> für übrige Würfe ($1 pro Wurf) + <b>$${G.shop.interest}</b> Zinsen ($1 pro $5, die du hattest). Schnell bezahlen und sparen lohnt sich also!`,
     hl: '.shopreward', next: true, when: inShop },
   { text: 'Willkommen im <b>Shop</b>! Es gibt drei Bereiche: <b style="color:#c9a6ff">:clover: Glücksbringer</b>, <b style="color:#8cc8f0">:toolbox: Items</b> und <b style="color:#f7b955">:gift: Glückspakete</b>. <b>Fahr mit der Maus über eine Karte</b>, um zu sehen, was sie macht.',
     hl: '.shopcols', next: true, when: inShop },
@@ -1804,19 +1899,19 @@ const TR = [
   { text: 'Genug eingekauft. Übriges Geld bringt nach der nächsten Runde <b>Zinsen</b>. <b>Neu mischen</b> würde neue Angebote zeigen. Klick auf <b>Weiter</b>.',
     hl: '.shopctrl', allow: ['next', 'buy', 'pick', 'take', 'shopReroll', 'sell'], on: 'next', when: inShop },
   // ---- Runde 2 ----
-  { text: 'Die <b>Große Rate</b> ist höher. <b>Würfeln!</b>', hl: '[data-act=roll]', allow: ['roll'], on: 'roll', force: [4, 4, 2, 2, 6], when: calm2 },
+  { text: 'Ein <b>Elite-Gegner</b> mit mehr Lebenspunkten. <b>Würfeln!</b>', hl: '[data-act=roll]', allow: ['roll'], on: 'roll', force: [4, 4, 2, 2, 6], when: calm2 },
   { text: () => `Zwei Paare: Dein Glücksbringer gibt gleich <b>+10 Mult</b>! Probier den <b>oberen Block</b>: Bei Einser bis Sechser zählen <b>nur die passenden Würfel</b>. Vierer: 5 + 8 Augen = 13 Chips × (1 + 10) Mult = <b>${calc(CAT_BY.fours, true).total}</b>. Klick auf <b>Vierer</b> und schau, wie der Glücksbringer wackelt.`,
     hl: '[data-act=cat][data-v=fours]', allow: ['score'], requireCat: 'fours', on: 'score', when: calm2 },
-  { text: 'Noch ein Tipp: Sammelst du in einer Woche <b>63 Augen</b> in Einser bis Sechser, gibt es den <b>Oberen Bonus</b>: ×2 Mult für den Rest der Woche. Den Fortschritt siehst du links.',
+  { text: 'Noch ein Tipp: Sammelst du in einer Woche <b>63 Augen</b> in Einser bis Sechser, gibt es den <b>Oberen Bonus</b>: ×2 Mult für den Rest der Woche. Den Fortschritt siehst du oben in der Leiste.',
     hl: '.stat-upper', next: true, when: calm2 },
   { text: 'Weiter geht\'s: <b>Würfeln!</b>', hl: '[data-act=roll]', allow: ['roll'], on: 'roll', force: [1, 2, 3, 4, 6] },
   { text: () => `1-2-3-4: eine <b>Kleine Straße</b> (4 Zahlen in Folge)! Bei 5 in Folge wäre es eine Große Straße. Wähle <b>Kleine Straße</b> (${calc(CAT_BY.small, true).total} Punkte).`,
     hl: '[data-act=cat][data-v=small]', allow: ['score'], requireCat: 'small', on: 'score', when: calm2 },
   // ---- Shop 2 ----
-  { text: 'Wieder bezahlt! In diesem Shop bist du frei: Kauf, was dir gefällt, oder geh direkt <b>Weiter</b>. Im <b>:book: Lexikon</b> (Taste L) kannst du jederzeit alles nachlesen.',
+  { text: 'Wieder gewonnen! In diesem Shop bist du frei: Kauf, was dir gefällt, oder geh direkt <b>Weiter</b>. Im <b>:book: Lexikon</b> (Taste L) kannst du jederzeit alles nachlesen.',
     hl: '.shopcols', allow: ['next', 'buy', 'pick', 'take', 'shopReroll', 'sell'], on: 'next', when: inShop },
   // ---- Boss ----
-  { text: () => `<b>Boss-Runde!</b> Jede Woche endet mit einem Boss mit Spezialregel. Das ist <b>${G.boss.name}</b>: ${G.boss.desc}. Welcher Boss kommt, siehst du links schon die ganze Woche vorher.`,
+  { text: () => `<b>Boss-Runde!</b> Jede Woche endet mit einem Boss mit Spezialregel. Das ist <b>${G.boss.name}</b>: ${G.boss.desc}. Welcher Boss kommt, siehst du unter dem Gegner schon die ganze Woche vorher.`,
     hl: '.boss', next: true, when: () => calm2() && G.round === 3 },
   { text: '<b>Würfeln!</b>', hl: '[data-act=roll]', allow: ['roll'], on: 'roll', force: [5, 5, 5, 5, 2] },
   { text: 'Vier 5er! Halte <b>alle vier 5er</b> und würfle die 2 nach. Vielleicht wird es ein <b>Fünfling</b> (alle gleich)!',
@@ -1905,31 +2000,10 @@ function render() {
   trCheck();
   syncHoldOrder();
   const before = captureDieRects();
-  const upper = Math.min(G.upperSum, UPPER_BONUS_AT);
   document.getElementById('root').innerHTML = withIcons(`
     <div class="app">
-      <div class="panel lage">
-        <h2>Lage</h2>
-        <div class="stat"><span>Modus</span><b>${G.mode.name}</b></div>
-        <div class="stat"><span>Woche</span><b>${G.week} / ${G.mode.endless ? '∞' : G.weeks}</b></div>
-        <div class="stat"><span>Runde</span><b>${ROUND_NAMES[G.round - 1]}</b></div>
-        <div class="stat"><span>Geld</span><b class="money">$${G.money}</b></div>
-        <div class="stat"><span>Würfe übrig</span><b>${G.throwsLeft}</b></div>
-        <div class="stat"><span>Nachwürfe</span><b>${G.rerollsLeft}</b></div>
-        <div class="stat stat-upper"><span>Oberer Bonus</span><b>${G.upperBonus ? ':star: aktiv' : `${upper}/${UPPER_BONUS_AT}`}</b></div>
-        <div class="boss ${isBossRound() ? 'active' : ''}">
-          <b>${isBossRound() ? 'Boss jetzt:' : 'Boss dieser Woche:'} ${G.boss.name}</b><br>${G.boss.desc}
-        </div>
-        <div class="btnrow">
-          <button data-act="toMenu">:list: Menü</button>
-          <button data-act="tutRestart">:book: Tutorial</button>
-          <button data-act="mute">${settings.sound ? ':sound:' : ':mute:'} Sound</button>
-          <button data-act="fullscreen">:full: Vollbild</button>
-          <button class="lexbtn" data-act="lex" data-v="upgrades">:book: Lexikon</button>
-        </div>
-        <p class="small">Prototyp · Shift+M = +$20 (Test)</p>
-      </div>
       <div class="center ${G.phase === 'play' ? 'playing' : ''}">
+        ${renderHud()}
         ${renderCharms()}
         ${renderTut()}
         ${G.phase === 'shop' ? renderShop() : renderPlay()}
@@ -1940,7 +2014,40 @@ function render() {
   const s = G.mode.tutorial ? trVisible() : tutVisible();
   if (s && s.hl) document.querySelector(s.hl)?.classList.add('tut-hl');
   playDieMoves(before);
+  // Geld geändert? -> fliegende +$ / −$ Zahl an der Münze
+  const mEl = document.querySelector('.hs.money');
+  if (mEl && G.shownMoney !== undefined && G.money !== G.shownMoney) {
+    const d = G.money - G.shownMoney;
+    floatText(mEl, d > 0 ? `+$${d}` : `−$${-d}`, d > 0 ? 'f-money' : 'f-loss');
+    bump(mEl.querySelector('b'), 1.35);
+    if (d > 0) clack(0.25, 2600);
+  }
+  G.shownMoney = G.money;
+  saveRun();
   if (G.animating && anim.seq !== G.rollSeq) { anim.seq = G.rollSeq; animateRoll(); }
+}
+
+// ===================== Run speichern =====================
+// Der laufende Run wird nach jeder Änderung im Browser gespeichert und beim Start wieder geladen.
+function saveRun() {
+  try {
+    if (!G || !G.started || G.mode.tutorial || !(G.phase === 'play' || G.phase === 'shop')) return localStorage.removeItem('run');
+    const { mode, used, rolling, shop, scoring, animating, force, newlyUnlocked, ...rest } = G;
+    localStorage.setItem('run', JSON.stringify({ ...rest, modeId: mode.id, used: [...used],
+      shopInfo: shop ? { reward: shop.reward, left: shop.left, interest: shop.interest } : null }));
+  } catch (e) {}
+}
+function loadRun() {
+  try {
+    const d = JSON.parse(localStorage.getItem('run'));
+    if (!d || !MODE_BY[d.modeId]) return false;
+    const { modeId, used, shopInfo, ...rest } = d;
+    newGame(modeId);
+    Object.assign(G, rest, { used: new Set(used), rolling: new Set(), animating: false, scoring: null, weeks: G.mode.weeks });
+    if (G.phase === 'shop') { G.shop = { ...shopInfo, rerollCost: 2, picking: null, offers: [] }; genOffers(); }
+    saveRun();
+    return true;
+  } catch (e) { return false; }
 }
 
 let toastTimer;
@@ -2027,7 +2134,8 @@ document.addEventListener('input', e => {
 document.addEventListener('change', e => { if (e.target.dataset.set === 'volume') clack(0.5); });
 
 buildMenuBg();
-newGame();
+if (!loadRun()) newGame();
+render(); // Menü nach dem Laden neu zeichnen (zeigt dann „Weiterspielen“)
 </script>
 </body>
 </html>
