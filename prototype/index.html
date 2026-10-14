@@ -354,6 +354,9 @@ const FINAL_BOSS = { id: 'final', name: 'Der Casinobesitzer', desc: 'Finalboss! 
 // ===================== Spielmodi =====================
 // req = welcher Modus vorher gewonnen werden muss
 const MODES = [
+  { id: 'tutorial', name: 'Tutorial', art: 'ic-book', weeks: 1, throws: 4, rerolls: 2, money: 15, targetMult: 1,
+    tutorial: true, targets: [120, 200, 250], fixedBoss: 'miser',
+    rules: ['Ein kurzer Übungs-Run (1 Woche)', '<b>Alles wird Schritt für Schritt erklärt</b>: Würfeln, Halten, Block, Punkte, Shop, Pakete, Boss', 'Die Würfe sind vorbereitet, damit du alles einmal siehst'] },
   { id: 'normal',   name: 'Normaler Run',      art: 'die-plain',    weeks: 4, throws: 4, rerolls: 2, money: 4, targetMult: 1,
     rules: ['4 Wochen, am Ende der Finalboss', '4 Würfe, 2 Nachwürfe', 'Start mit $4'] },
   { id: 'sparkurs', name: 'Sparkurs',          art: 'piggy',        weeks: 4, throws: 3, rerolls: 2, money: 4, targetMult: 1, req: 'normal',
@@ -397,12 +400,13 @@ const stageOf = (week, round) => (week - 1) * 3 + round;
 function recordResult(won) {
   const id = G.mode.id, before = MODES.filter(isUnlocked).map(m => m.id);
   if (won) progress.wins[id] = (progress.wins[id] || 0) + 1;
+  if (won && G.mode.tutorial) { tut.active = false; try { localStorage.setItem('tutDone', '1'); } catch (e) {} }
   progress.best[id] = Math.max(progress.best[id] || 0, won ? 999 : stageOf(G.week, G.round));
   saveProgress();
   G.newlyUnlocked = MODES.filter(m => isUnlocked(m) && !before.includes(m.id));
 }
 const isFinalWeek = () => G.mode.endless ? G.week % 4 === 0 : G.week === G.weeks;
-const pickBoss = () => isFinalWeek() ? FINAL_BOSS : pick(BOSSES);
+const pickBoss = () => G.mode.fixedBoss ? BOSSES.find(b => b.id === G.mode.fixedBoss) : isFinalWeek() ? FINAL_BOSS : pick(BOSSES);
 // Bossrush: zwei zufällige Boss-Effekte auf einmal
 function comboBoss() {
   const [a, b] = shuffle(BOSSES.slice()).slice(0, 2);
@@ -739,7 +743,8 @@ function tutAdvance() {
     try { localStorage.setItem('tutDone', '1'); } catch (e) {}
   }
 }
-function tutEvent(name) { const s = tutVisible(); if (s && s === tutCur() && s.on === name) tutAdvance(); }
+function tutEvent(name) {
+  if (G.mode.tutorial) return; const s = tutVisible(); if (s && s === tutCur() && s.on === name) tutAdvance(); }
 function tutNext() { const s = tutVisible(); if (s && s.id) tut.tipsDone.add(s.id); else tutAdvance(); render(); }
 function tutSkip() { tut.step = TUT_STEPS.length - 1; tutAdvance(); render(); }
 
@@ -758,6 +763,7 @@ function newGame(modeId = 'normal') {
     animating: false, rollSeq: 0, holdOrder: [],
   };
   G.boss = pickBoss();
+  G.tr = 0; G.force = null;
   if (mode.chaos) {
     // Chaos: jeder Würfel bekommt zufällige Seiten (1–7, selten ★), zwei bekommen ein Material
     G.dice.forEach(d => { d.faces = Array.from({ length: 6 }, () => Math.random() < 0.08 ? 'W' : 1 + rnd(7)); });
@@ -772,7 +778,7 @@ const has = id => activeCharms().some(c => c.id === id);
 
 function startRound() {
   if (G.mode.bossrush) G.boss = G.round === 3 && isFinalWeek() ? FINAL_BOSS : comboBoss();
-  G.target = Math.round(weekBase(G.week) * ROUND_FACTOR[G.round - 1] * G.mode.targetMult * (G.round === 3 && G.boss.targetMult || 1));
+  G.target = G.mode.targets ? G.mode.targets[G.round - 1] : Math.round(weekBase(G.week) * ROUND_FACTOR[G.round - 1] * G.mode.targetMult * (G.round === 3 && G.boss.targetMult || 1));
   G.score = 0;
   G.throwsThisRound = Math.max(1, G.baseThrows - (bossIs('tax') ? 1 : 0)); // nie 0 Würfe (z. B. Sudden Death + Steuereintreiber)
   G.throwsLeft = G.throwsThisRound;
@@ -801,9 +807,15 @@ function newThrow() {
 const rollFaces = () => G.dice.map(d => pick(d.faces));
 function rollDice(initial) {
   G.rolling = new Set();
+  const forced = G.force; // Tutorial-Run: vorbereitete Augen (der Reihe nach für alle geworfenen Würfel)
+  G.force = null;
+  let fi = 0;
   G.dice.forEach((d, i) => {
     if (i === G.guardDie && G.guardSet) return;
-    if (initial || !d.held) { d.value = initial && G.preset ? G.preset[i] : pick(d.faces); G.rolling.add(i); }
+    if (initial || !d.held) {
+      d.value = forced && fi < forced.length ? forced[fi++] : initial && G.preset ? G.preset[i] : pick(d.faces);
+      G.rolling.add(i);
+    }
   });
   if (G.guardDie >= 0) { G.guardSet = true; G.dice[G.guardDie].held = true; }
   if (initial && G.firstRoll && has('loaded')) {
@@ -905,19 +917,21 @@ function endRollAnim() {
 
 function onRoll() {
   if (G.phase !== 'play') return;
-  if (!G.rolled) { rollDice(true); G.rolled = true; tutEvent('roll'); }
+  if (!G.rolled) { if (!trAllows('roll')) return; rollDice(true); G.rolled = true; tutEvent('roll'); trEvent('roll'); }
   else {
     if (G.rerollsLeft <= 0 || G.dice.every(d => d.held)) return;
+    if (!trAllows('reroll')) return;
     G.rerollsLeft--; G.rerollsUsed++;
     activeCharms().filter(c => c.id === 'gambler').forEach(c => c.n++);
     rollDice(false);
-    tutEvent('reroll');
+    tutEvent('reroll'); trEvent('reroll');
   }
   render();
 }
 
 function toggleHold(i) {
   if (G.phase !== 'play' || !G.rolled || i === G.guardDie) return;
+  if (!trAllows('hold')) return;
   G.dice[i].held = !G.dice[i].held;
   render();
 }
@@ -1005,6 +1019,7 @@ function calc(cat, preview) {
 
 function chooseCat(id) {
   if (G.phase !== 'play' || !G.rolled || G.used.has(id)) return;
+  if (!trAllows('score', id)) return;
   const cat = CAT_BY[id];
   let r = calc(cat, false);
   if (!r.valid) {
@@ -1027,7 +1042,7 @@ function chooseCat(id) {
   G.throwsLeft--;
   G.last = { name: cat.name, ...r };
   G.stats.bestHit = Math.max(G.stats.bestHit, r.total);
-  tutEvent('score');
+  tutEvent('score'); trEvent('score');
   // Erst die Wertungs-Animation abspielen, danach geht das Spiel weiter
   playScoreAnim(cat, r, prevScore, () => {
     if (G.score >= G.target) return winRound();
@@ -1216,6 +1231,7 @@ function openPack(id) {
 }
 
 function takeFromPack(j) {
+  if (!trAllows('take')) return;
   const pk = G.shop.pack, o = pk.options[j];
   if (o.taken) return;
   if (o.kind === 'charm') {
@@ -1238,6 +1254,12 @@ function packTaken(o) {
 
 const packOffer = p => ({ kind: 'pack', packId: p.id, icon: p.icon, name: p.name, desc: p.desc, price: p.price });
 function genOffers() {
+  if (G.mode.tutorial && G.round === 1) { // fester erster Shop im Tutorial-Run
+    G.shop.offers = [charmOffer(CHARM_BY.pairs), charmOffer(CHARM_BY.highnum),
+      { kind: 'item', type: 'note', ...ITEMS[0].gen() }, { kind: 'item', type: 'face', ...ITEMS[1].gen() },
+      packOffer(PACKS.find(p => p.id === 'note')), packOffer(PACKS.find(p => p.id === 'dice'))];
+    return;
+  }
   if (G.mode.packsOnly) return void (G.shop.offers = [0, 1, 2, 3].map(() => packOffer(weightedPick(PACKS))));
   const charms = G.mode.dieShop ? [] : randomCharms(2);
   let picks = [weightedPick(ITEMS), weightedPick(ITEMS)];
@@ -1253,6 +1275,7 @@ function genOffers() {
 }
 
 function buy(i) {
+  if (!trAllows('buy')) return;
   const o = G.shop.offers[i];
   if (o.sold || G.money < o.price) return;
   if (o.kind === 'charm') {
@@ -1267,6 +1290,7 @@ function buy(i) {
 
 // picking.free = Würfel-Item kommt aus einem Paket (schon bezahlt)
 function applyDie(d) {
+  if (!trAllows('pick')) return;
   const { offer: o, free } = G.shop.picking;
   o.die(G.dice[d]);
   G.shop.picking = null;
@@ -1276,12 +1300,14 @@ function applyDie(d) {
 }
 
 function shopReroll() {
+  if (!trAllows('shopReroll')) return;
   if (G.money < G.shop.rerollCost) return;
   G.money -= G.shop.rerollCost; G.shop.rerollCost++;
   genOffers(); render();
 }
 
 function sellCharm(i) {
+  if (!trAllows('sell')) return;
   const def = CHARM_BY[G.charms[i].id];
   G.money += Math.max(1, Math.floor(def.price / 2));
   G.charms.splice(i, 1);
@@ -1710,6 +1736,11 @@ function renderOverlay() {
   if (G.phase === 'over') return `<div class="overlay"><div class="panel">
     <h1>Pleite! :money:</h1><p>Das Casino hat dich in <b>Woche ${G.week}${G.mode.endless ? '' : ' von ' + G.weeks}</b>, ${isBossRound() ? G.boss.name : ROUND_NAMES[G.round - 1]} erwischt.${G.mode.endless ? `<br>Dein Rekord: <b>Woche ${Math.ceil((progress.best.endlos || 0) / 3)}</b>` : ''}</p>
     <p>${fmt(G.score)} / ${fmt(G.target)} Punkte · Bester Treffer: ${fmt(G.stats.bestHit)}</p><button class="primary" data-act="restart">Neuer Run</button> <button data-act="toMenu">Hauptmenü</button></div></div>`;
+  if (G.phase === 'win' && G.mode.tutorial) return `<div class="overlay"><div class="panel">
+    <h1>Tutorial geschafft! :trophy:</h1>
+    <p>Jetzt kennst du alles: Würfeln, Halten, den Block, Chips × Mult, Glücksbringer, Items, Pakete und Bosse.</p>
+    <p>Ein echter Run hat <b>4 Wochen</b>, und am Ende wartet der <b>Casinobesitzer</b>. Im Lexikon (Taste L) kannst du alles nachlesen.</p>
+    <button class="primary" data-act="startNormal">Normalen Run starten</button> <button data-act="toMenu">Hauptmenü</button></div></div>`;
   if (G.phase === 'win') return `<div class="overlay"><div class="panel">
     <h1>Run geschafft! :trophy:</h1><p><b>${G.mode.name}</b>: Du hast alle ${G.weeks} Wochen und den Casinobesitzer besiegt.</p>
     <p>Bester Treffer: ${fmt(G.stats.bestHit)} · Glücksbringer: ${G.charms.length}</p>
@@ -1718,7 +1749,109 @@ function renderOverlay() {
   return '';
 }
 
+// ===================== Tutorial-Run (Skript) =====================
+// allow = erlaubte Aktionen in diesem Schritt, on = Aktion schaltet weiter, until = Bedingung schaltet weiter,
+// next = "Weiter"-Knopf, force = vorbereitete Augen für den nächsten Wurf, requireCat = diese Kategorie wählen
+const heldIs = idx => G.dice.every((d, i) => d.held === idx.includes(i));
+const sumDice = () => G.dice.reduce((t, d) => t + (+d.value || 0), 0);
+const calm2 = () => G.phase === 'play' && !G.animating && !G.scoring;
+const TR = [
+  { text: '<b>Willkommen im Tutorial-Run!</b> Hier lernst du alles Schritt für Schritt. Du schuldest dem Casino Geld: Die <b style="color:#ff7a6b">rote Leiste</b> oben ist die <b>Rate</b> dieser Runde. Jeder Wurf macht Schaden daran. Ist sie leer, ist die Rate bezahlt.',
+    hl: '.scorebox', next: true },
+  { text: 'Links siehst du deine <b>Lage</b>: die Woche, dein Geld, wie viele <b>Würfe</b> du in dieser Runde noch hast (4) und wie oft du pro Wurf <b>nachwürfeln</b> darfst (2).',
+    hl: '.lage', next: true },
+  { text: 'Los geht\'s: Drück <b>Würfeln</b> (oder die Leertaste).', hl: '[data-act=roll]', allow: ['roll'], on: 'roll', force: [6, 2, 6, 3, 1] },
+  { text: 'Du hast <b>zwei 6er</b>! Klick beide an, um sie zu <b>halten</b>. Gehaltene Würfel wandern in den Halteplatz und werden beim Nachwürfeln nicht neu geworfen. (Nochmal klicken legt sie zurück.)',
+    hl: '.tray', allow: ['hold'], until: () => heldIs([0, 2]), when: calm2 },
+  { text: 'Jetzt <b>Nachwürfeln</b>: Nur die Würfel auf dem Tisch werden neu geworfen. Mal sehen, ob noch eine 6 kommt!',
+    hl: '[data-act=roll]', allow: ['reroll'], on: 'reroll', force: [6, 4, 5] },
+  { text: 'Drei 6er! Das ist ein <b>Dreierpasch</b>. Rechts im <b>Block</b> siehst du für jede Kategorie, wie viele Punkte sie mit diesen Würfeln bringen würde. <span style="color:var(--good)">Grün</span> = gültig, „streichen“ = ungültig (0 Punkte).',
+    hl: '.block', next: true, when: calm2 },
+  { text: () => `So wird gerechnet: <b>(Grund-Chips + Augen) × Mult</b>. Dreierpasch: <span class="chipsc">15</span> + ${sumDice()} Augen = <span class="chipsc">${15 + sumDice()} Chips</span> × <span class="multc">2 Mult</span> = <b>${calc(CAT_BY.three, true).total}</b>. Klick im Block auf <b>Dreierpasch</b>.`,
+    hl: '[data-act=cat][data-v=three]', allow: ['score'], requireCat: 'three', on: 'score', when: calm2 },
+  { text: () => `Treffer! <b>${fmt(G.last.total)}</b> Schaden an der Rate. Dreierpasch hat jetzt einen Haken :check:: Jede Kategorie darf nur <b>einmal pro Woche</b> benutzt werden. Überleg also gut, wofür du welche Kategorie nimmst!`,
+    hl: '.block', next: true, when: calm2 },
+  { text: 'Die Rate ist noch nicht ganz bezahlt. Nächster Wurf: <b>Würfeln</b>!', hl: '[data-act=roll]', allow: ['roll'], on: 'roll', force: [3, 5, 2, 5, 3] },
+  { text: 'Zwei 3er und zwei 5er: fast ein <b>Full House</b> (3 gleiche + 2 gleiche)! Halte die <b>beiden 3er und die beiden 5er</b>.',
+    hl: '.tray', allow: ['hold'], until: () => heldIs([0, 1, 3, 4]), when: calm2 },
+  { text: '<b>Nachwürfeln</b>: Nur die 2 wird neu geworfen.', hl: '[data-act=roll]', allow: ['reroll'], on: 'reroll', force: [5] },
+  { text: () => `<b>Full House!</b> 35 Grund-Chips und ×3 Mult. Das reicht für die Rate: Wähle <b>Full House</b> (${calc(CAT_BY.full, true).total} Punkte).`,
+    hl: '[data-act=cat][data-v=full]', allow: ['score'], requireCat: 'full', on: 'score', when: calm2 },
+  // ---- Shop 1 ----
+  { text: () => `<b>Rate bezahlt!</b> Dafür gibt es Geld: <b>$${G.shop.reward}</b> Belohnung + <b>$${G.shop.left}</b> für übrige Würfe ($1 pro Wurf) + <b>$${G.shop.interest}</b> Zinsen ($1 pro $5, die du hattest). Schnell bezahlen und sparen lohnt sich also!`,
+    hl: '.shopreward', next: true, when: inShop },
+  { text: 'Willkommen im <b>Shop</b>! Es gibt drei Bereiche: <b style="color:#c9a6ff">:clover: Glücksbringer</b>, <b style="color:#8cc8f0">:toolbox: Items</b> und <b style="color:#f7b955">:gift: Glückspakete</b>. <b>Fahr mit der Maus über eine Karte</b>, um zu sehen, was sie macht.',
+    hl: '.shopcols', next: true, when: inShop },
+  { text: '<b style="color:#c9a6ff">Glücksbringer</b> bleiben den ganzen Run und wirken bei <b>jedem Wurf</b>. Kauf <b>„Doppelt hält besser“</b>: +5 Mult für jedes Paar im Wurf.',
+    hl: '.charmsec', allow: ['buy'], until: () => G.charms.some(c => c.id === 'pairs'), when: inShop },
+  { text: 'Er sitzt jetzt oben in deiner <b>Glücksbringer-Leiste</b> (bis zu 5 Plätze). Sie wirken von links nach rechts. Brauchst du Platz, kannst du einen für die Hälfte des Preises verkaufen.',
+    hl: '.charms', next: true, when: inShop },
+  { text: '<b style="color:#8cc8f0">Items</b> wirken <b>einmal, sofort beim Kauf</b>. Kauf die <b>Glücks-Seite</b>: Sie macht die niedrigste Seite eines Würfels zur 6.',
+    hl: '.itemsec', allow: ['buy'], until: () => G.shop.picking !== null, when: () => G.phase === 'shop' && !G.shop.pack },
+  { text: 'Wähle jetzt den <b>Würfel</b>, der die neue Seite bekommt. Du siehst alle 6 Seiten jedes Würfels, die niedrigste wird ersetzt.',
+    hl: '.dicelist', allow: ['pick'], until: () => G.shop.picking === null, when: () => G.phase === 'shop' },
+  { text: 'Unter <b>„Deine Würfel“</b> siehst du die neue 6. So baust du dir im Lauf des Runs bessere Würfel. Es gibt auch <b>Materialien</b>: Gold (+$1 pro Wurf), Glas (×2 Mult, kann zerbrechen) und Feuer (+4 Mult).',
+    hl: '.mydice', next: true, when: inShop },
+  { text: '<b style="color:#f7b955">Glückspakete</b> sind verschlossen: Du kaufst sie, sie platzen auf, und du suchst dir <b>gratis</b> eine Karte aus. Kauf den <b>Notizblock</b>.',
+    hl: '.packsec', allow: ['buy'], until: () => !!G.shop.pack, when: () => G.phase === 'shop' && G.shop.picking === null },
+  { text: 'Das Paket ist offen! Nimm einen <b>Notizzettel</b>: Er levelt eine Kategorie dauerhaft (mehr Grund-Chips und Mult). Fahr über die Karten, um zu sehen, welche Kategorie.',
+    hl: '.packcards', allow: ['take'], until: () => !G.shop.pack, when: () => G.phase === 'shop' && !!G.shop.pack },
+  { text: () => {
+      const up = CATS.find(c => G.levels[c.id] > 1);
+      return up ? `Im <b>Block</b> hat <b>${up.name}</b> jetzt <b>Lv.2</b> und bringt mehr Punkte.`
+                : 'Dein Upgrade ist eingebaut. Notizzettel würden eine Kategorie im <b>Block</b> auf Lv.2 heben.';
+    }, hl: '.block', next: true, when: inShop },
+  { text: 'Genug eingekauft. Übriges Geld bringt nach der nächsten Runde <b>Zinsen</b>. <b>Neu mischen</b> würde neue Angebote zeigen. Klick auf <b>Weiter</b>.',
+    hl: '.shopctrl', allow: ['next', 'buy', 'pick', 'take', 'shopReroll', 'sell'], on: 'next', when: inShop },
+  // ---- Runde 2 ----
+  { text: 'Die <b>Große Rate</b> ist höher. <b>Würfeln!</b>', hl: '[data-act=roll]', allow: ['roll'], on: 'roll', force: [4, 4, 2, 2, 6], when: calm2 },
+  { text: () => `Zwei Paare: Dein Glücksbringer gibt gleich <b>+10 Mult</b>! Probier den <b>oberen Block</b>: Bei Einser bis Sechser zählen <b>nur die passenden Würfel</b>. Vierer: 5 + 8 Augen = 13 Chips × (1 + 10) Mult = <b>${calc(CAT_BY.fours, true).total}</b>. Klick auf <b>Vierer</b> und schau, wie der Glücksbringer wackelt.`,
+    hl: '[data-act=cat][data-v=fours]', allow: ['score'], requireCat: 'fours', on: 'score', when: calm2 },
+  { text: 'Noch ein Tipp: Sammelst du in einer Woche <b>63 Augen</b> in Einser bis Sechser, gibt es den <b>Oberen Bonus</b>: ×2 Mult für den Rest der Woche. Den Fortschritt siehst du links.',
+    hl: '.stat-upper', next: true, when: calm2 },
+  { text: 'Weiter geht\'s: <b>Würfeln!</b>', hl: '[data-act=roll]', allow: ['roll'], on: 'roll', force: [1, 2, 3, 4, 6] },
+  { text: () => `1-2-3-4: eine <b>Kleine Straße</b> (4 Zahlen in Folge)! Bei 5 in Folge wäre es eine Große Straße. Wähle <b>Kleine Straße</b> (${calc(CAT_BY.small, true).total} Punkte).`,
+    hl: '[data-act=cat][data-v=small]', allow: ['score'], requireCat: 'small', on: 'score', when: calm2 },
+  // ---- Shop 2 ----
+  { text: 'Wieder bezahlt! In diesem Shop bist du frei: Kauf, was dir gefällt, oder geh direkt <b>Weiter</b>. Im <b>:book: Lexikon</b> (Taste L) kannst du jederzeit alles nachlesen.',
+    hl: '.shopcols', allow: ['next', 'buy', 'pick', 'take', 'shopReroll', 'sell'], on: 'next', when: inShop },
+  // ---- Boss ----
+  { text: () => `<b>Boss-Runde!</b> Jede Woche endet mit einem Boss mit Spezialregel. Das ist <b>${G.boss.name}</b>: ${G.boss.desc}. Welcher Boss kommt, siehst du links schon die ganze Woche vorher.`,
+    hl: '.boss', next: true, when: () => calm2() && G.round === 3 },
+  { text: '<b>Würfeln!</b>', hl: '[data-act=roll]', allow: ['roll'], on: 'roll', force: [5, 5, 5, 5, 2] },
+  { text: 'Vier 5er! Halte <b>alle vier 5er</b> und würfle die 2 nach. Vielleicht wird es ein <b>Fünfling</b> (alle gleich)!',
+    hl: '.tray', allow: ['hold'], until: () => heldIs([0, 1, 2, 3]), when: calm2 },
+  { text: 'Beim Geizhals hast du nur <b>1 Nachwurf</b>. <b>Nachwürfeln!</b>', hl: '[data-act=roll]', allow: ['reroll'], on: 'reroll', force: [5] },
+  { text: () => `<b>FÜNFLING!</b> Die stärkste Kategorie: 100 Grund-Chips × 8 Mult. Wähle <b>Fünfling</b> und genieß den Treffer (${fmt(calc(CAT_BY.five, true).total)} Punkte)!`,
+    hl: '[data-act=cat][data-v=five]', allow: ['score'], requireCat: 'five', on: 'score', when: calm2 },
+];
+const trStep = () => G && G.mode.tutorial && G.tr < TR.length ? TR[G.tr] : null;
+const trVisible = () => { const st = trStep(); return st && (!st.when || st.when()) ? st : null; };
+function trAdvance() { G.tr++; const st = trStep(); if (st && st.force) G.force = st.force.slice(); }
+function trEvent(name) { const st = trStep(); if (st && st.on === name) trAdvance(); }
+// "until"-Schritte schalten weiter, sobald die Bedingung stimmt, auch wenn der Kasten gerade nicht sichtbar ist
+function trCheck() { let st, n = 0; while ((st = trStep()) && st.until && st.until() && n++ < 20) trAdvance(); }
+// Darf diese Aktion gerade gemacht werden? (Nur im Tutorial-Run eingeschränkt)
+function trAllows(action, detail) {
+  const st = trVisible();
+  if (!st) return true;
+  if (!(st.allow || []).includes(action)) { toast(st.next ? 'Lies den Tipp oben und klick auf „Weiter“' : 'Folge dem Tutorial-Schritt oben'); return false; }
+  if (action === 'score' && st.requireCat && detail !== st.requireCat) { toast(`Wähle ${CAT_BY[st.requireCat].name}`); return false; }
+  return true;
+}
+function renderTrBox() {
+  const st = trVisible();
+  if (!st) return '';
+  return `<div class="tut trbox">
+    <div class="txt"><div class="small">:book: Tutorial-Run · Schritt ${G.tr + 1} / ${TR.length}</div>${typeof st.text === 'function' ? st.text() : st.text}</div>
+    <div class="btns">
+      ${st.next ? '<button class="primary" data-act="trNext">Weiter</button>' : ''}
+      <button class="skip" data-act="toMenu">Beenden</button>
+    </div></div>`;
+}
+
 function renderTut() {
+  if (G.mode.tutorial) return renderTrBox();
   const s = tutVisible();
   if (!s) return '';
   return `<div class="tut">
@@ -1769,12 +1902,13 @@ function render() {
     if (screen === 'modes') animateModeSwitch();
     return;
   }
+  trCheck();
   syncHoldOrder();
   const before = captureDieRects();
   const upper = Math.min(G.upperSum, UPPER_BONUS_AT);
   document.getElementById('root').innerHTML = withIcons(`
     <div class="app">
-      <div class="panel">
+      <div class="panel lage">
         <h2>Lage</h2>
         <div class="stat"><span>Modus</span><b>${G.mode.name}</b></div>
         <div class="stat"><span>Woche</span><b>${G.week} / ${G.mode.endless ? '∞' : G.weeks}</b></div>
@@ -1782,7 +1916,7 @@ function render() {
         <div class="stat"><span>Geld</span><b class="money">$${G.money}</b></div>
         <div class="stat"><span>Würfe übrig</span><b>${G.throwsLeft}</b></div>
         <div class="stat"><span>Nachwürfe</span><b>${G.rerollsLeft}</b></div>
-        <div class="stat"><span>Oberer Bonus</span><b>${G.upperBonus ? ':star: aktiv' : `${upper}/${UPPER_BONUS_AT}`}</b></div>
+        <div class="stat stat-upper"><span>Oberer Bonus</span><b>${G.upperBonus ? ':star: aktiv' : `${upper}/${UPPER_BONUS_AT}`}</b></div>
         <div class="boss ${isBossRound() ? 'active' : ''}">
           <b>${isBossRound() ? 'Boss jetzt:' : 'Boss dieser Woche:'} ${G.boss.name}</b><br>${G.boss.desc}
         </div>
@@ -1803,7 +1937,7 @@ function render() {
       <div class="panel blockpanel">${renderBlock()}</div>
     </div>
     ${renderOverlay()}${renderLexicon()}`);
-  const s = tutVisible();
+  const s = G.mode.tutorial ? trVisible() : tutVisible();
   if (s && s.hl) document.querySelector(s.hl)?.classList.add('tut-hl');
   playDieMoves(before);
   if (G.animating && anim.seq !== G.rollSeq) { anim.seq = G.rollSeq; animateRoll(); }
@@ -1829,8 +1963,10 @@ document.addEventListener('click', e => {
   const actions = {
     roll: onRoll, hold: () => toggleHold(+v), cat: () => chooseCat(v), sell: () => sellCharm(+v),
     buy: () => buy(+v), pickDie: () => applyDie(+v), cancelPick: () => { G.shop.picking = null; render(); },
-    take: () => takeFromPack(+v), skipPack: () => { G.shop.pack = null; render(); },
-    shopReroll, next: nextRound, restart: () => { newGame(G.mode.id); G.started = true; render(); },
+    take: () => takeFromPack(+v), skipPack: () => { if (trAllows('take')) { G.shop.pack = null; render(); } },
+    shopReroll, next: () => { if (trAllows('next')) { trEvent('next'); nextRound(); } },
+    trNext: () => { const st = trStep(); if (st && st.next) { trAdvance(); render(); } },
+    startNormal: () => { newGame('normal'); G.started = true; render(); }, restart: () => { newGame(G.mode.id); G.started = true; render(); },
     tutNext, tutSkip,
     tutRestart: () => { tut = newTut(); render(); },
     fullscreen: () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.(),
@@ -1838,7 +1974,7 @@ document.addEventListener('click', e => {
     mute: () => { settings.sound = !settings.sound; saveSettings(); render(); },
     // Hauptmenü
     toMenu: () => goScreen('menu'),
-    menuPlay: () => goScreen('modes'),
+    menuPlay: () => { if (!progress.wins.tutorial && !progress.wins.normal) selMode = 'tutorial'; goScreen('modes'); },
     pickMode: () => {
       const d = MODES.findIndex(x => x.id === v) - MODES.findIndex(x => x.id === selMode);
       if (d) { selMode = v; modeAnimDir = Math.sign(d); render(); clack(0.3, 1400); }

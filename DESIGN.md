@@ -21,6 +21,7 @@ jede Woche eine immer höhere Rate abbezahlen.
 
 | Modus | Regeln | Freischalten durch | Bot |
 |---|---|---|---|
+| Tutorial | 1 Woche, geskriptete Würfe, 34 Schritte erklären alles (Würfeln, Halten, Block, Rechnung, Shop, Pakete, Boss) | – | – |
 | Normaler Run | 4 Wochen, 4 Würfe, 2 Nachwürfe, $4 | – | 13 % |
 | Sparkurs | 3 Würfe pro Runde | Normal | 4 % |
 | Endlos | kein Ende, Raten wachsen ×2,2/Woche ab Woche 8, alle 4 Wochen Finalboss, Rekord | Normal | bis W10 |
